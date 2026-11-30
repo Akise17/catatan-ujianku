@@ -1,6 +1,6 @@
 # Catatan Ujianku
 
-Website production Google: [homepage](https://akise17.github.io/catatan-ujianku/) · [Privacy Policy](https://akise17.github.io/catatan-ujianku/privacy.html) · [Terms of Use](https://akise17.github.io/catatan-ujianku/terms.html) · [Panduan verifikasi](GOOGLE-PRODUCTION.md). URL publik tersedia setelah GitHub Pages diaktifkan dari `main` / `docs`.
+Website production Google: [homepage](https://akise17.github.io/catatan-ujianku/) · [Privacy Policy](https://akise17.github.io/catatan-ujianku/privacy.html) · [Terms of Use](https://akise17.github.io/catatan-ujianku/terms.html) · [Panduan verifikasi](GOOGLE-PRODUCTION.md). GitHub Pages memakai `main` / `docs`. Gunakan URL dengan `/catatan-ujianku/`; root `https://akise17.github.io/` adalah user site terpisah. Pemeriksaan 1 Desember 2026 mengonfirmasi seluruh halaman EN/ID HTTP 200; persetujuan Google dan verifikasi domain masih merupakan langkah terpisah.
 
 Extension Chrome/Firefox untuk mencatat tab yang digunakan, fokus browser, dan metadata request ke layanan AI selama ujian. Versi **1.4.4** menempatkan **seluruh pengaturan pengguna di popup toolbar extension**. Tidak ada tab pengaturan/perekam. Tidak ada kode dosen, password ekspor, backend, database, dashboard, atau akun extension. Bebas digunakan dan dimodifikasi dengan [lisensi MIT](LICENSE).
 

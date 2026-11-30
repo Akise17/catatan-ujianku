@@ -1,5 +1,15 @@
 # Hasil verifikasi
 
+## Audit GitHub Pages dan Google Production — 1 Desember 2026
+
+`git pull --ff-only origin main` berhasil dari `0d675fb` ke `ee10a74`, tanpa konflik atau perubahan lokal sebelumnya. Source website hasil merge berada di `docs/`. Pembacaan konfigurasi GitHub Pages terautentikasi menunjukkan `main` + `/docs`, HTTPS aktif, public, status `built`. Build/deployment `46489346327` berakhir `success`.
+
+Pemeriksaan HTTP langsung tanpa kredensial mengonfirmasi homepage project `https://akise17.github.io/catatan-ujianku/`, Privacy, Terms, Support, Deletion, kelima halaman ID, CSS, dan logo semuanya HTTP 200. Alamat user site `https://akise17.github.io/` tetap HTTP 404; project site tidak diterbitkan di root tersebut.
+
+Pemilik memilih `ahmad.fauzan1603@gmail.com` untuk kontak publik. Source Privacy/Support/Deletion EN/ID diperbarui dengan enam tautan mailto. Disclosure stop sharing diperbaiki agar tidak mengklaim log ikut berhenti, dan batas browser/profile serta request background diperjelas. Parser HTML memverifikasi 10 halaman, 172 tautan/aset/anchor lokal, bahasa EN/ID, enam kontak, kesesuaian logo, serta tidak adanya script/form. `npm test`: **110 test lulus**; `npm run check` lulus.
+
+Hasil HTTP 200 pada audit di atas berasal dari website sebelum revisi email/disclosure dipublikasikan; hasil tersebut perlu dibedakan dari pemeriksaan deployment revisi berikutnya. Riwayat publikasi tersedia di GitHub Actions → pages build and deployment. Tidak ada perubahan pada Google Cloud, Search Console, scope atau status Production. Verifikasi authorized domain, penerimaan GitHub Pages oleh reviewer Google, demo reviewer, serta persetujuan brand/restricted scope belum terverifikasi. Lihat GOOGLE-PRODUCTION.md untuk URL dan checklist yang diperbarui.
+
 ## 1.4.4 — logo dengan latar transparan
 
 Latar kotak hijau/putih dihapus menggunakan imagegen; karakter, buku, nameplate, dan tulisan Catatan Ujianku dipertahankan. `extension/icons/logo.png` sekarang PNG RGBA 1254×1254 dengan transparansi nyata, termasuk keempat sudut. Alpha hasil imagegen dipertahankan saat disalin ke project dan paket. Border-radius pada elemen gambar popup dihapus agar siluetnya ditampilkan langsung.
