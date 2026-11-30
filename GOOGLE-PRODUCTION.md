@@ -57,7 +57,7 @@ Google meminta verifikasi kepemilikan domain yang dipakai pada homepage/kebijaka
 
 Untuk URL-prefix property, Search Console menyediakan metode file HTML atau meta tag bila tersedia untuk property tersebut. Tempel token/file yang diberikan Google persis; jangan memakai nilai contoh. Verifikasi sebuah prefix/path belum otomatis membuktikan seluruh authorized domain. Ikuti domain/property yang diminta Google. Bila perlu menyajikan verifikasi pada root host `akise17.github.io`, project site `/catatan-ujianku/` saja tidak menyediakan root itu; user site terpisah dapat diperlukan. Penerimaan domain GitHub Pages oleh pemeriksa Google belum diverifikasi. [Panduan Search Console](https://support.google.com/webmasters/answer/9008080).
 
-Belum ada token Search Console dalam project dan verifikasi belum dilakukan. Jika domain/property yang diperlukan tidak dapat diverifikasi atau tidak diterima Google, pilih domain yang dapat Anda verifikasi lalu perbarui URL website dan tautan kebijakan extension.
+Tag `google-site-verification` yang diberikan pemilik pada 1 Desember 2026 dipasang dalam `<head>` homepage `docs/index.html`. Setelah deployment, pemilik perlu menekan **Verify** di Search Console untuk property yang memberikan token tersebut. Pemasangan tag belum membuktikan verifikasi Google berhasil. Pertahankan tag setelah berhasil agar kepemilikan tetap dapat diperiksa. Ikuti pesan Google untuk menunggu 24 jam sebelum mengajukan ulang verifikasi branding. Jika domain/property yang diperlukan tidak dapat diverifikasi atau tidak diterima Google, pilih domain yang dapat Anda verifikasi lalu perbarui URL website dan tautan kebijakan extension.
 
 ## Scope Drive dan review Production
 
@@ -72,7 +72,7 @@ Status Production, verifikasi brand, dan persetujuan restricted scope adalah hal
 - [x] Website HTTPS publik dan 10 halaman EN/ID dapat diakses tanpa login pada pemeriksaan 1 Desember 2026.
 - [x] Homepage menautkan Privacy/Terms/Support/Deletion dengan disclosure sesuai fitur yang ada.
 - [x] Pemilik menentukan email bantuan/privasi; source EN/ID memakai email tersebut.
-- [ ] Publikasikan perubahan email/disclosure terbaru dan periksa lagi halaman live.
+- [x] Perubahan email/disclosure dipublikasikan melalui commit `46386eb`; seluruh 10 halaman live cocok dengan source dan HTTP 200.
 - [ ] Pemilik meninjau kebijakan, identitas pengelola, dan kebutuhan privasi institusi/peserta.
 - [ ] Verifikasi authorized domain/property yang diminta di Search Console.
 - [ ] Isi Branding dan email kontak di Google Auth Platform dengan URL project site yang benar.
