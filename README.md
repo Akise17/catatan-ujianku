@@ -1,5 +1,7 @@
 # Catatan Ujianku
 
+Website production Google: [homepage](https://akise17.github.io/catatan-ujianku/) · [Privacy Policy](https://akise17.github.io/catatan-ujianku/privacy.html) · [Terms of Use](https://akise17.github.io/catatan-ujianku/terms.html) · [Panduan verifikasi](GOOGLE-PRODUCTION.md). URL publik tersedia setelah GitHub Pages diaktifkan dari `main` / `docs`.
+
 Extension Chrome/Firefox untuk mencatat tab yang digunakan, fokus browser, dan metadata request ke layanan AI selama ujian. Versi **1.4.4** menempatkan **seluruh pengaturan pengguna di popup toolbar extension**. Tidak ada tab pengaturan/perekam. Tidak ada kode dosen, password ekspor, backend, database, dashboard, atau akun extension. Bebas digunakan dan dimodifikasi dengan [lisensi MIT](LICENSE).
 
 Log tetap tersimpan lokal tanpa Drive atau video. Rekaman **satu monitor penuh** opsional dan membutuhkan izin pemilih layar browser/OS. Drive opsional untuk mengirim JSON, CSV, dan video WebM setelah selesai. [Panduan Drive/video](DRIVE-RECORDING.md), [versi Firefox](FIREFOX.md), [metadata request AI](AI-REQUESTS.md), dan [hasil pengujian](TESTING.md).
