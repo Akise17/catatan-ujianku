@@ -1,0 +1,12 @@
+.DS_Store
+node_modules/
+test-results/
+*.log
+*.pem
+/.build/
+/dist/
+
+# Konfigurasi lokal; contoh tanpa credentials tetap masuk source.
+.env
+.env.*
+!.env.example

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="ui.title"></title>
+  <link rel="stylesheet" href="popup.css"><script type="module" src="popup.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand-row"><nav class="language-switch" data-i18n-aria-label="ui.language"><button id="language-en" type="button" class="language-link" aria-pressed="true" data-i18n="ui.shortEnglish" data-i18n-aria-label="ui.english"></button><span aria-hidden="true">/</span><button id="language-id" type="button" class="language-link" aria-pressed="false" data-i18n="ui.shortIndonesian" data-i18n-aria-label="ui.indonesian"></button></nav><span id="extension-version" class="version-badge" data-i18n-aria-label="ui.versionLabel"></span></div>
+    <div class="brand-title"><img class="brand-logo" src="icons/logo.png" width="28" height="28" alt=""><h1 data-i18n="ui.title"></h1></div><p data-i18n="ui.subtitle"></p>
+  </header>
+  <main>
+    <div id="message" role="status" aria-live="polite" hidden></div><div id="warning" role="alert" hidden></div>
+    <section class="panel" data-i18n-aria-label="ui.statusLabel">
+      <div class="status-row"><strong id="status" data-i18n="ui.loading"></strong><span id="event-count"></span></div>
+      <p id="screen-status" class="small" role="status"></p>
+      <details><summary data-i18n="ui.details"></summary><p id="identity-summary" class="small"></p><p id="activity-summary" class="small"></p><dl>
+        <div><dt data-i18n="ui.lastHeartbeat"></dt><dd id="heartbeat">—</dd></div>
+        <div><dt data-i18n="ui.aiRequests"></dt><dd id="network-count">0</dd></div>
+        <div><dt data-i18n="ui.logStorage"></dt><dd id="storage">—</dd></div>
+        <div><dt data-i18n="ui.videoStorage"></dt><dd id="video-storage">—</dd></div>
+      </dl><p id="network-services" class="small"></p><p id="network-warning" class="small" role="alert" hidden></p></details>
+      <button id="retry-storage" class="secondary" hidden data-i18n="ui.retryStorage"></button>
+    </section>
+    <form id="drive-form" novalidate>
+      <label for="folder-link" data-i18n="ui.folderLabel"></label>
+      <div class="connection-row"><input id="folder-link" type="url" maxlength="2048" data-i18n-placeholder="ui.folderPlaceholder"><button type="submit" id="check-drive" class="secondary" data-i18n="ui.checkConnection"></button></div>
+      <p class="small" data-i18n="ui.driveHelp"></p><p id="drive-status" class="small" role="status"></p>
+    </form>
+    <label class="consent screen-option"><input id="record-screen" type="checkbox"><span><strong data-i18n="ui.screenOption"></strong><br><span data-i18n="ui.screenHelp"></span></span></label>
+    <p id="screen-error" class="small" role="alert" hidden></p>
+    <form id="start-form" novalidate>
+      <label for="nama" data-i18n="ui.fullName"></label><input id="nama" name="nama" autocomplete="name" maxlength="120" required>
+      <div class="two-columns"><div><label for="nim" data-i18n="ui.studentId"></label><input id="nim" name="nim" maxlength="64" required></div><div><label for="kode-ujian" data-i18n="ui.examCode"></label><input id="kode-ujian" name="kode_ujian" maxlength="64" required></div></div>
+      <label class="consent"><input id="consent" type="checkbox" required><span data-i18n="ui.consent"></span></label>
+      <button id="start-button" type="submit" data-i18n="ui.start"></button>
+    </form>
+    <section id="finish-panel" hidden><p class="small" data-i18n="ui.backgroundHelp"></p><button id="resume-screen" class="secondary" hidden data-i18n="ui.resumeScreen"></button><button id="finish-button" data-i18n="ui.finish"></button><p id="finish-help" class="small" data-i18n="ui.finishHelp"></p></section>
+    <section id="archive-panel" class="archive" hidden>
+      <h2 data-i18n="ui.archive"></h2><label for="session-select" data-i18n="ui.endedSessions"></label><select id="session-select"></select>
+      <p id="export-status" class="small"></p>
+      <div class="two-columns"><button id="export-json" class="secondary" data-i18n="ui.downloadJson"></button><button id="export-csv" class="secondary" data-i18n="ui.downloadCsv"></button></div>
+      <button id="retry-upload" class="secondary" data-i18n="ui.retryUpload"></button>
+      <p id="upload-status" class="small" role="status"></p><p id="upload-destination" class="small" hidden></p><ul id="upload-list"></ul><div id="recordings"></div>
+      <p class="small" data-i18n="ui.archiveHelp"></p>
+    </section>
+    <details class="configuration"><summary data-i18n="ui.connectionDetails"></summary><p class="small" data-i18n="ui.oauthHelp"></p><label for="oauth-redirect" data-i18n="ui.redirectLabel"></label><input id="oauth-redirect" type="text" readonly spellcheck="false"><button id="copy-redirect" type="button" class="secondary" data-i18n="ui.copyRedirect"></button><p class="small" data-i18n="ui.redirectHelp"></p><button id="disconnect-google" class="secondary" data-i18n="ui.disconnect"></button></details>
+  </main>
+  <footer data-i18n="ui.footer"></footer>
+</body></html>

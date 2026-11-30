@@ -1,0 +1,14 @@
+{
+  "extensionName": {
+    "message": "Catatan Ujianku"
+  },
+  "extensionNameFirefox": {
+    "message": "Catatan Ujianku — Firefox"
+  },
+  "extensionDescription": {
+    "message": "Mencatat aktivitas ujian secara lokal, merekam seluruh layar dengan persetujuan, dan mengunggah file ke Google Drive opsional."
+  },
+  "actionTitle": {
+    "message": "Catatan Ujianku"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "extensionName": {
+    "message": "Catatan Ujianku"
+  },
+  "extensionNameFirefox": {
+    "message": "Catatan Ujianku — Firefox"
+  },
+  "extensionDescription": {
+    "message": "Log exam activity locally, optionally record an entire screen, and upload session files to Google Drive."
+  },
+  "actionTitle": {
+    "message": "Catatan Ujianku"
+  }
+}

@@ -1,0 +1,290 @@
+import { t } from "./i18n.js";
+// OAuth hanya menyimpan access token sementara di storage.session.
+export const DRIVE_SETTINGS = "uts:drive";
+const TOKEN_KEY = "uts:drive-token";
+export const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive";
+export const DRIVE_DATA = ["personallyIdentifyingInfo", "browsingActivity", "websiteActivity", "websiteContent"];
+const API = "https://www.googleapis.com/drive/v3";
+const UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";
+const FOLDER_FIELDS = "id,name,mimeType,trashed,parents,resourceKey,capabilities(canAddChildren)";
+export const UPLOAD_CHUNK = 8 * 1024 * 1024; // Kelipatan 256 KiB.
+
+export function participantFolderName(identity) {
+  const clean = value => typeof value === "string" ? value.normalize("NFC").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/[\\/]/g, "-").replace(/\s+/gu, " ").trim() : "";
+  const nama = clean(identity?.nama), nim = clean(identity?.nim);
+  if (!nama || !nim) throw new Error(t("drive.identityRequired"));
+  return `${nama} - ${nim}`;
+}
+const driveLiteral = value => `'${value.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
+
+export function parseFolderLink(input) {
+  let url;
+  try { url = new URL(String(input).trim()); } catch { throw new Error(t("drive.invalidLink")); }
+  if (url.protocol !== "https:" || url.hostname !== "drive.google.com" || url.username || url.password) throw new Error(t("drive.httpsLink"));
+  const match = url.pathname.match(/^\/drive\/(?:u\/\d+\/)?folders\/([\w-]+)\/?$/);
+  const id = match?.[1] || (url.pathname === "/folderview" ? url.searchParams.get("id") : null);
+  if (!id || !/^[\w-]{3,200}$/.test(id)) throw new Error(t("drive.folderLink"));
+  const resourceKey = url.searchParams.get("resourcekey") || null;
+  if (resourceKey && !/^[\w-]{1,200}$/.test(resourceKey)) throw new Error(t("drive.invalidResourceKey"));
+  return { id, resourceKey, link: `https://drive.google.com/drive/folders/${id}${resourceKey ? `?resourcekey=${encodeURIComponent(resourceKey)}` : ""}` };
+}
+
+export function oauthRedirect(api, family, config) {
+  const specified = config.drive?.[family]?.redirectUri;
+  if (specified) return specified;
+  const original = api.identity.getRedirectURL();
+  // Firefox menyediakan redirect loopback yang dapat didaftarkan pada Google.
+  return family === "firefox" ? `http://127.0.0.1/mozoauth2/${new URL(original).hostname.split(".")[0]}` : original;
+}
+
+export class DriveClient {
+  constructor(api, config, family, { fetcher = globalThis.fetch.bind(globalThis), now = () => Date.now(), uuid = () => crypto.randomUUID() } = {}) {
+    Object.assign(this, { api, config, family, fetcher, now, uuid });
+  }
+  async token() {
+    const value = (await this.api.storage.session.get(TOKEN_KEY))[TOKEN_KEY];
+    if (!value || value.expires_at <= this.now() + 60000) throw new Error(t("drive.reconnect"));
+    return value.access_token;
+  }
+  async connect({ requestConsent = true } = {}) {
+    const clientId = this.config.drive?.[this.family]?.clientId?.trim();
+    if (!clientId || !clientId.endsWith(".apps.googleusercontent.com")) throw new Error(t("drive.clientMissing"));
+    if (requestConsent && this.family === "firefox" && !await this.api.permissions.request({ data_collection: DRIVE_DATA })) throw new Error(t("drive.denied"));
+    const redirect = oauthRedirect(this.api, this.family, this.config);
+    const state = this.uuid();
+    const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+    for (const [key, val] of Object.entries({ client_id: clientId, redirect_uri: redirect, response_type: "token", scope: DRIVE_SCOPE, state, prompt: "select_account" })) url.searchParams.set(key, val);
+    let result;
+    try { result = await this.api.identity.launchWebAuthFlow({ url: url.href, interactive: true }); }
+    catch { throw new Error(t("drive.oauthFailed", redirect)); }
+    const returned = new URL(result);
+    const expected = new URL(redirect);
+    const params = new URLSearchParams(returned.hash.slice(1));
+    if (returned.origin !== expected.origin || returned.pathname !== expected.pathname || params.get("state") !== state) throw new Error(t("drive.oauthMismatch"));
+    if (params.get("error")) throw new Error(t("drive.noPermission"));
+    const token = params.get("access_token");
+    const expires = Number(params.get("expires_in"));
+    if (!token || !Number.isFinite(expires) || expires <= 60 || params.get("token_type")?.toLowerCase() !== "bearer" || !params.get("scope")?.split(" ").includes(DRIVE_SCOPE)) throw new Error(t("drive.noToken"));
+    await this.api.storage.session.set({ [TOKEN_KEY]: { access_token: token, expires_at: this.now() + expires * 1000 } });
+  }
+  async disconnect() { await this.api.storage.session.remove(TOKEN_KEY); }
+  async request(url, init = {}) {
+    if (this.family === "firefox" && !await this.api.permissions.contains({ data_collection: DRIVE_DATA })) throw new Error(t("drive.firefoxRevoked"));
+    const token = await this.token();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 45000);
+    try {
+      const response = await this.fetcher(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` }, signal: controller.signal, redirect: "error" });
+      if (response.status === 401) {
+        await this.disconnect();
+        const error = new Error(t("drive.loginExpired")); error.code = "DRIVE_AUTH_EXPIRED"; throw error;
+      }
+      return response;
+    } catch (error) {
+      if (error.code === "DRIVE_AUTH_EXPIRED") throw error;
+      throw new Error(t("drive.networkFailed"));
+    } finally { clearTimeout(timer); }
+  }
+  resourceHeaders(folder) {
+    return folder.resourceKey ? { "X-Goog-Drive-Resource-Keys": `${folder.id}/${folder.resourceKey}` } : {};
+  }
+  async apiError(response, operation) {
+    let error;
+    try { error = (await response.json())?.error; } catch { /* Proxy/offline bisa mengembalikan HTML, bukan JSON. */ }
+    const reasons = new Set([
+      error?.status,
+      ...(Array.isArray(error?.errors) ? error.errors.map(item => item?.reason) : []),
+      ...(Array.isArray(error?.details) ? error.details.map(item => item?.reason) : [])
+    ]);
+    const has = (...values) => values.some(value => reasons.has(value));
+    let help;
+    if (has("SERVICE_DISABLED", "API_DISABLED", "accessNotConfigured")) {
+      help = t("drive.apiDisabled");
+    } else if (has("ACCESS_TOKEN_SCOPE_INSUFFICIENT", "insufficientPermissions")) {
+      help = t("drive.scopeMissing");
+    } else if (has("domainPolicy", "ORG_RESTRICTION_VIOLATION")) {
+      help = t("drive.workspacePolicy");
+    } else if (has("storageQuotaExceeded")) {
+      help = t("drive.storageFull");
+    } else if (response.status === 429 || has("rateLimitExceeded", "userRateLimitExceeded", "dailyLimitExceeded", "RESOURCE_EXHAUSTED")) {
+      help = t("drive.rateLimit");
+    } else if (has("insufficientFilePermissions", "appNotAuthorizedToFile")) {
+      help = t("drive.filePermission");
+    } else if (response.status === 404) {
+      help = t("drive.notFound");
+    } else {
+      help = t("drive.checkPermissions");
+    }
+    // Jangan salin message/metadata mentah Google: bisa memuat identitas,
+    // URL request, atau token. Hanya tampilkan diagnosis dari kode yang dikenal.
+    return new Error(t("drive.httpError", operation, response.status, help));
+  }
+  async checkFolder(folder) {
+    const url = new URL(`${API}/files/${folder.id}`);
+    url.search = new URLSearchParams({ fields: "id,name,mimeType,trashed,driveId,capabilities(canAddChildren)", supportsAllDrives: "true" });
+    const response = await this.request(url.href, { headers: this.resourceHeaders(folder) });
+    if (!response.ok) throw await this.apiError(response, t("drive.folderAccess"));
+    const file = await response.json();
+    if (file.mimeType !== "application/vnd.google-apps.folder" || file.trashed) throw new Error(t("drive.notFolder"));
+    if (!file.capabilities?.canAddChildren) throw new Error(t("drive.cannotAdd"));
+    return { ...folder, name: file.name, driveId: file.driveId || null, checked_at: new Date(this.now()).toISOString() };
+  }
+  participantFolder(file, parent, name, expectedId = file?.id, memberVerified = false) {
+    let reason = null;
+    if (!file?.id || !/^[\w-]+$/.test(file.id) || file.id !== expectedId) reason = "id";
+    else if (file.name !== name) reason = "name";
+    else if (file.mimeType !== "application/vnd.google-apps.folder") reason = "type";
+    else if (file.trashed) reason = "trashed";
+    else if (Array.isArray(file.parents) ? !file.parents.includes(parent.id) : !memberVerified) reason = "parent";
+    if (reason) throw new Error(t("drive.participantMismatchDetail", reason));
+    if (!file.capabilities?.canAddChildren) throw new Error(t("drive.participantReadOnly"));
+    return { id: file.id, name: file.name, resourceKey: file.resourceKey || null, link: `https://drive.google.com/drive/folders/${file.id}`, parent_id: parent.id };
+  }
+  // The parent-scoped query itself verifies membership even when a shared
+  // item's response omits parents. Explicit conflicting parents still fail.
+  async findChild(parent, name, { id = null, folderOnly = false } = {}) {
+    const url = new URL(`${API}/files`);
+    url.search = new URLSearchParams({
+      q: `${driveLiteral(parent.id)} in parents and name = ${driveLiteral(name)}${folderOnly ? " and mimeType = 'application/vnd.google-apps.folder'" : ""} and trashed = false`,
+      fields: `nextPageToken,incompleteSearch,files(${FOLDER_FIELDS},size)`, pageSize: "100", orderBy: "createdTime", supportsAllDrives: "true", includeItemsFromAllDrives: "true", corpora: parent.driveId ? "drive" : "user"
+    });
+    if (parent.driveId) url.searchParams.set("driveId", parent.driveId);
+    const seen = new Set();
+    while (true) {
+      const response = await this.request(url.href, { headers: this.resourceHeaders(parent) });
+      if (!response.ok) throw await this.apiError(response, t("drive.searchParticipant"));
+      const result = await response.json();
+      if (result.incompleteSearch) throw new Error(t("drive.incompleteSearch"));
+      const match = (result.files || []).find(file => !id || file.id === id);
+      if (match) return match;
+      if (!result.nextPageToken) return null;
+      if (seen.has(result.nextPageToken)) throw new Error(t("drive.searchFailed"));
+      seen.add(result.nextPageToken); url.searchParams.set("pageToken", result.nextPageToken);
+    }
+  }
+  async verifiedParticipant(file, parent, name, expectedId) {
+    const folder = this.participantFolder(file, parent, name, expectedId, true);
+    if (Array.isArray(file.parents)) return folder;
+    const member = await this.findChild(parent, name, { id: expectedId, folderOnly: true });
+    if (!member) throw new Error(t("drive.participantMismatchDetail", "parent"));
+    return this.participantFolder({ ...file, ...member }, parent, name, expectedId, true);
+  }
+  async ensureParticipantFolder(parent, name, reservation, save) {
+    const read = async saved => {
+      const url = new URL(`${API}/files/${saved.file_id}`);
+      url.search = new URLSearchParams({ fields: FOLDER_FIELDS, supportsAllDrives: "true" });
+      return this.request(url.href, { headers: this.resourceHeaders({ id: saved.file_id, resourceKey: saved.resourceKey }) });
+    };
+    let pending = reservation;
+    if (pending) {
+      const response = await read(pending);
+      if (response.ok) {
+        const folder = await this.verifiedParticipant(await response.json(), parent, name, pending.file_id);
+        await save({ file_id: folder.id, resourceKey: folder.resourceKey, state: "ready" });
+        return folder;
+      }
+      if (response.status !== 404 || pending.state !== "reserved") throw await this.apiError(response, t("drive.checkParticipant"));
+    } else {
+      const file = await this.findChild(parent, name, { folderOnly: true });
+      if (file) {
+        const folder = this.participantFolder(file, parent, name, file.id, true);
+        await save({ file_id: folder.id, resourceKey: folder.resourceKey, state: "ready" });
+        return folder;
+      }
+      pending = { file_id: await this.generateId(), state: "reserved" };
+      await save(pending); // Persist before create so response loss never allocates a second ID.
+    }
+    const response = await this.request(`${API}/files?${new URLSearchParams({ supportsAllDrives: "true", fields: FOLDER_FIELDS })}`, {
+      method: "POST", headers: { ...this.resourceHeaders(parent), "Content-Type": "application/json" },
+      body: JSON.stringify({ id: pending.file_id, name, mimeType: "application/vnd.google-apps.folder", parents: [parent.id] })
+    });
+    if (!response.ok && response.status !== 409) throw await this.apiError(response, t("drive.createParticipant"));
+    if (response.ok) {
+      const created = await response.json();
+      if (created.id && created.id !== pending.file_id) throw new Error(t("drive.participantMismatchDetail", "id"));
+    }
+    // Confirm metadata through GET rather than assuming create's response is complete.
+    const confirmed = await read(pending);
+    if (!confirmed.ok) throw await this.apiError(confirmed, t("drive.confirmParticipant"));
+    const folder = await this.verifiedParticipant(await confirmed.json(), parent, name, pending.file_id);
+    await save({ file_id: folder.id, resourceKey: folder.resourceKey, state: "ready" });
+    return folder;
+  }
+  async generateId() {
+    const response = await this.request(`${API}/files/generateIds?count=1&space=drive&type=files`);
+    if (!response.ok) throw await this.apiError(response, t("drive.generateId"));
+    const id = (await response.json()).ids?.[0];
+    if (!id || !/^[\w-]+$/.test(id)) throw new Error(t("drive.invalidId"));
+    return id;
+  }
+  // File ID dicatat SEBELUM upload agar retry tidak membuat file ganda.
+  async existing(job) {
+    const response = await this.request(`${API}/files/${job.file_id}?fields=id,size,parents&supportsAllDrives=true`);
+    if (response.status === 404) return false;
+    if (!response.ok) throw await this.apiError(response, t("drive.checkPrevious"));
+    let file = await response.json();
+    if (file.id && file.id !== job.file_id) throw new Error(t("drive.existingMismatch"));
+    const parentVisible = Array.isArray(file.parents);
+    if (!parentVisible) {
+      const member = await this.findChild(job.folder, job.name, { id: job.file_id });
+      if (!member || (Array.isArray(member.parents) && !member.parents.includes(job.folder.id))) throw new Error(t("drive.existingMismatch"));
+      file = { ...file, ...member };
+    }
+    if ((parentVisible && !file.parents.includes(job.folder.id)) || Number(file.size) !== job.size) throw new Error(t("drive.existingMismatch"));
+    return true;
+  }
+  validUploadUrl(url) {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" || parsed.hostname !== "www.googleapis.com" || !parsed.pathname.startsWith("/upload/drive/")) throw new Error(t("drive.invalidUploadUrl"));
+    return parsed.href;
+  }
+  async upload(blob, job, save) {
+    if (job.status === "complete") return job;
+    if (!job.file_id) { job.file_id = await this.generateId(); await save(job); }
+    if (await this.existing(job)) { job.status = "complete"; job.offset = blob.size; job.error = null; await save(job); return job; }
+    let offset = 0;
+    if (job.upload_url) {
+      const response = await this.request(this.validUploadUrl(job.upload_url), { method: "PUT", headers: { "Content-Range": `bytes */${blob.size}` }, body: new Blob([]) });
+      if (response.ok) { job.status = "complete"; job.offset = blob.size; job.error = null; await save(job); return job; }
+      if (response.status === 308) offset = this.nextOffset(response, blob.size);
+      else if ([404, 410].includes(response.status)) { job.upload_url = null; await save(job); }
+      else throw await this.apiError(response, t("drive.resumeUpload"));
+    }
+    if (!job.upload_url) {
+      const response = await this.request(`${UPLOAD}?uploadType=resumable&supportsAllDrives=true&fields=id`, {
+        method: "POST", headers: { ...this.resourceHeaders(job.folder), "Content-Type": "application/json", "X-Upload-Content-Type": blob.type, "X-Upload-Content-Length": String(blob.size) },
+        body: JSON.stringify({ id: job.file_id, name: job.name, parents: [job.folder.id], mimeType: blob.type })
+      });
+      if (response.status === 409 && await this.existing(job)) { job.status = "complete"; job.offset = blob.size; job.error = null; await save(job); return job; }
+      if (!response.ok) throw await this.apiError(response, t("drive.beginUpload"));
+      job.upload_url = this.validUploadUrl(response.headers.get("Location"));
+      await save(job);
+      offset = 0;
+    }
+    while (offset < blob.size) {
+      const end = Math.min(offset + UPLOAD_CHUNK, blob.size);
+      const response = await this.request(this.validUploadUrl(job.upload_url), {
+        method: "PUT", headers: { "Content-Type": blob.type, "Content-Range": `bytes ${offset}-${end - 1}/${blob.size}` }, body: blob.slice(offset, end)
+      });
+      if (response.ok) {
+        job.status = "complete"; job.offset = blob.size; job.error = null;
+        await save(job); return job;
+      }
+      if (response.status !== 308) throw await this.apiError(response, t("drive.uploadIncomplete"));
+      const next = this.nextOffset(response, blob.size);
+      if (next <= offset || next > end) throw new Error(t("drive.offsetMismatch"));
+      offset = next;
+      job.offset = offset; job.status = "uploading"; job.error = null;
+      await save(job);
+    }
+    throw new Error(t("drive.unconfirmed"));
+  }
+  nextOffset(response, size) {
+    const range = response.headers.get("Range");
+    if (!range) return 0;
+    const match = /^bytes=0-(\d+)$/i.exec(range);
+    const offset = match ? Number(match[1]) + 1 : NaN;
+    if (!Number.isSafeInteger(offset) || offset < 0 || offset > size) throw new Error(t("drive.invalidOffset"));
+    return offset;
+  }
+}

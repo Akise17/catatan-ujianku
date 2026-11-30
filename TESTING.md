@@ -1,0 +1,131 @@
+# Hasil verifikasi
+
+## 1.4.4 — logo dengan latar transparan
+
+Latar kotak hijau/putih dihapus menggunakan imagegen; karakter, buku, nameplate, dan tulisan Catatan Ujianku dipertahankan. `extension/icons/logo.png` sekarang PNG RGBA 1254×1254 dengan transparansi nyata, termasuk keempat sudut. Alpha hasil imagegen dipertahankan saat disalin ke project dan paket. Border-radius pada elemen gambar popup dihapus agar siluetnya ditampilkan langsung.
+
+`npm run check` dan `EXTENSION_TEST_DIR=dist/chrome npm run test:browser` lulus. Screenshot `.build/popup-1.4.4-start.png` diperiksa secara visual: tidak ada bidang kotak di belakang logo dan header tetap rapi. Alur EN/ID, izin layar simulasi, IndexedDB, perekaman canvas, ekspor lokal, serta antrean upload Drive simulasi juga tetap lulus pada harness yang sama. Tidak menambah unit test untuk perubahan aset/CSS ini; 110 unit test terakhir lulus pada 1.4.3.
+
+Chrome ZIP/CRX dan Firefox unsigned XPI/ZIP 1.4.4 dibangun ulang. Integritas ZIP/CRC, kesesuaian 25 file dengan folder build, versi manifest, logo dengan alpha yang sama, serta pengecualian `.env`/PEM diperiksa. Firefox native, picker layar asli, dan upload Google asli tidak diuji ulang untuk perubahan logo ini.
+
+## 1.4.3 — tujuan akhir sesi, validasi folder, dan logo
+
+`npm test`: **110 test lulus**. `npm run check`: sintaks source dan script valid. Delapan kasus tambahan memeriksa akhir sesi dengan Drive aktif tanpa token atau saat upload/penyimpanan antrean gagal tidak mengunduh otomatis, data lokal tetap ada, unduhan manual tetap bekerja, akhir sesi tanpa Drive mengunduh video, metadata folder tanpa `parents` dikonfirmasi lewat pencarian dalam induk, respons create minimal dikonfirmasi lewat GET, folder pindah/nama salah tetap ditolak, dan file remote tanpa `parents` dikonfirmasi tanpa upload duplikat.
+
+`EXTENSION_TEST_DIR=dist/chrome npm run test:browser` lulus pada Chrome headless macOS dengan profile sementara. Drive aktif menghasilkan **0 unduhan otomatis** dan tiga aset antre lokal; retry melalui API Drive simulasi menyelesaikan **3/3** tanpa unduhan. Sesi berikutnya tanpa Drive benar-benar mengunduh **3 file JSON/CSV/WebM**, dengan isi JSON dan header/ukuran WebM diperiksa. EN/ID, posisi header, checkbox sebagai flag, penolakan window/tab/izin batal sebelum sesi dibuat, MediaRecorder asli dari canvas, penutupan popup, serta IndexedDB/migrasi tetap lulus. Picker layar dan API Google disimulasikan; tidak merekam desktop pribadi.
+
+Logo PNG asli pengguna disalin tanpa perubahan pixel ke `extension/icons/logo.png` dan dipakai oleh manifest Chrome/Firefox, notifikasi, dan header popup. Screenshot EN/ID `.build/popup-1.4.3-start.png` dan `.build/popup-1.4.3-id.png` diperiksa secara visual: logo, judul, tautan bahasa, dan versi tidak bertabrakan pada popup 390px.
+
+Diagnosis pada popup pengguna menemukan sesi selesai dengan tiga file lokal tetapi **0/3** terkirim karena validasi folder peserta gagal. Pembacaan Drive menunjukkan folder peserta bernama sesuai berada di dalam folder tujuan; metadata yang dinormalisasi konektor tidak menyertakan induknya. Ini tidak membuktikan bentuk respons mentah API extension. Perbaikan mempertahankan pemeriksaan ID/nama/tipe/akses dan memverifikasi keanggotaan lewat pencarian yang dibatasi induk ketika metadata tidak lengkap. Popup asli kemudian teramati menjalankan **v1.4.3**, tetapi token telah kedaluwarsa/hilang dan perlu koneksi ulang. Pemilihan akun dan percobaan kirim selanjutnya diserahkan kepada pengguna. Sesudahnya, pembacaan langsung folder peserta di Google Drive mengonfirmasi **ketiga file sesi yang sama telah ada**: JSON 5.962 byte, CSV 4.029 byte, dan WebM 928.296 byte, dengan waktu pembuatan sesudah perbaikan. Keberadaan dan ukuran file pada Drive asli terverifikasi; isi log dan pemutaran video pengguna tidak dibuka. Retry jaringan terputus/resumable ke Google asli dan jaminan tidak duplikat saat request bersamaan tetap hanya diuji dengan API simulasi.
+
+Build Chrome ZIP/CRX dan Firefox unsigned XPI/ZIP 1.4.3 berhasil. Masing-masing berisi 25 file; integritas ZIP/CRC, kesesuaian seluruh file dengan folder build, versi manifest/katalog EN/ID, logo persis dengan lampiran asli, dan pengecualian `.env`/PEM diperiksa. Pengujian otomatis tidak mencakup Firefox native terbaru, Windows/Linux native, picker/izin layar asli, atau rekaman panjang selama ujian.
+
+## 1.4.2 — posisi judul dan nama produk
+
+Judul dan subjudul dinaikkan: judul sejajar dengan en/id dan versi pada baris pertama, subjudul pada baris kedua. Nama **Catatan Ujianku** dipertahankan pada kedua bahasa di popup, metadata browser, dan judul notifikasi; subjudul/teks lain tetap diterjemahkan. Screenshot EN/ID .build/popup-1.4.2-start.png dan .build/popup-1.4.2-id.png diperiksa secara visual; judul tidak bertabrakan dengan kontrol bahasa/versi pada popup 390px.
+
+`npm test`: **102 test lulus**. Uji Chrome headless pada hasil build lulus, termasuk EN/ID, alur izin rekaman, penyimpanan, unduhan, dan upload folder peserta simulasi. Picker layar dan Google Drive disimulasikan; tidak ada uji Firefox/Windows/Linux native atau upload Google nyata pada versi ini.
+
+## 1.4.1 — tautan bahasa ringkas dan label ID
+
+`npm test`: **102 test lulus**; pemeriksaan sintaks valid. Chrome headless pada hasil build memeriksa bahwa en/id berfungsi dan tersimpan, posisinya di kiri badge versi pada baris yang sama, dropdown/slogan tidak ada, dan label identitas tampil **ID**. Screenshot EN/ID diperiksa secara visual pada .build/popup-1.4.1-start.png dan .build/popup-1.4.1-id.png. Alur izin layar, penolakan window/tab/pembatalan sebelum sesi dibuat, MediaRecorder dari canvas, akhir sesi, download, serta upload folder peserta simulasi tetap lulus. Key data `nim` dipertahankan untuk kompatibilitas arsip.
+
+Chrome ZIP/CRX dan Firefox XPI/ZIP 1.4.1 berhasil dibangun memakai .env yang ada. Integritas ZIP/CRC, kesesuaian file dengan folder build, manifest default_locale en, katalog metadata EN/ID, dan pengecualian .env/PEM diperiksa. Picker layar dan Drive disimulasikan; Firefox/Windows/Linux native dan Google Drive nyata tidak diuji pada versi ini.
+
+## 1.4.0 — EN/ID dan izin layar saat mulai
+
+`npm test`: **102 test lulus**. `npm run check`: sintaks source dan script valid. Sebelas kasus tambahan memeriksa default EN/fallback, key dan placeholder EN/ID, persistensi pergantian bahasa, terjemahan pesan tersimpan, label HTML/metadata manifest, ekspor stabil mengikuti bahasa sesi, validasi sebelum picker, penolakan window/tab/unknown, pembatalan/retry, mulai tanpa video tanpa picker, monitor diterima, start duplikat, dan penutupan percobaan sesi jika encoder gagal. Kasus regresi lama dijalankan dengan locale ID secara eksplisit; pengujian baru mencakup kedua locale dan default EN.
+
+Uji Chrome headless macOS pada profile sementara dan hasil build memeriksa: default English; penggantian EN → ID → EN; label, pesan, pilihan bahasa setelah popup ditutup/dibuka; checkbox menyimpan flag tanpa memanggil getDisplayMedia atau membuat stream/file; Start exam menolak window/tab dan izin batal tanpa sesi baru; monitor memulai MediaRecorder asli dari canvas; popup ditutup tidak menghentikan rekaman; akhir dan download JSON/CSV/WebM; migrasi IDB; upload ke folder peserta dan tautan popup memakai API Drive simulasi. Screenshot .build/popup-1.4.0-start.png (EN), .build/popup-1.4.0-id.png (ID), dan .build/popup-1.4.0.png. Hasil di .build/browser-popup-result.json.
+
+**Picker layar asli/browser/OS dan Google Drive nyata tidak diuji pada versi ini.** Pemilih layar disimulasikan dengan canvas dan settings monitor/window/tab; Google API disimulasikan tanpa memakai akun pengguna. Firefox native, Windows/Linux native, dan rekaman panjang masih memerlukan uji penerimaan. Tidak ada izin browser baru atau perubahan Google Cloud/billing pada versi ini.
+
+## 1.3.3 — subfolder nama dan NIM
+
+`npm test`: **91 test lulus**. `npm run check`: sintaks source dan script valid. Tambahan 13 kasus menguji nama Unicode/sanitasi, pembuatan di induk yang benar, escape query/pencarian terbatas parent/Shared Drive/resource key, pemakaian folder yang sudah ada, pagination, respons create hilang dan restart, gagal persist sebelum create, HTTP 409, folder dipindah/renamed/read-only/trashed/hilang, JSON/CSV/video dengan tujuan sama, retry/offline, sesi berikutnya/NIM berbeda, dua pengiriman bersamaan, dan kompatibilitas antrean lama. Respons Drive disimulasikan; tidak memakai akun/isi Drive pengguna.
+
+`EXTENSION_TEST_DIR=dist/chrome npm run test:browser` lulus pada Chrome headless macOS dengan profile sementara. **IndexedDB asli** memverifikasi migrasi schema 2 → 3 mempertahankan rekaman dan antrean lama serta menyimpan reservasi folder. Alur popup, MediaRecorder dari canvas, penutupan popup, finalisasi/unduhan JSON/CSV/WebM, retry API Drive simulasi, tiga aset dalam satu subfolder, persistensi cache folder, dan tautan folder peserta pada popup lulus. Hasil di .build/browser-popup-result.json; screenshot popup .build/popup-1.3.3-start.png dan .build/popup-1.3.3.png. Picker layar dan Google API disimulasikan.
+
+Pengguna mengonfirmasi koneksi Drive sudah berhasil sebelum perubahan folder peserta ini. **Pembuatan subfolder/upload nyata versi 1.3.3 belum diverifikasi ke Google Drive**; demikian pula Firefox native, Windows/Linux, dan pengiriman bersamaan dari instalasi berbeda. Tidak ada perubahan Google Cloud, sharing, atau billing oleh agen pada pengerjaan ini.
+
+Build Chrome ZIP/CRX dan Firefox XPI/ZIP 1.3.3 berhasil memakai .env yang ada. Manifest, integritas ZIP/CRC, kesesuaian seluruh 20 file dengan folder build, serta pengecualian .env/PEM diperiksa pada keempat paket. Tidak ada izin browser baru untuk fitur ini.
+
+## 1.3.2 — diagnosis HTTP 403 Drive
+
+`npm test`: **78 test lulus**. `npm run check`: sintaks source dan script valid. Lima test tambahan memeriksa kode legacy `accessNotConfigured` dan ErrorInfo `SERVICE_DISABLED`, izin OAuth/file/Workspace, batas API/Drive penuh, respons non-JSON/tidak dikenal, serta upload gagal yang mempertahankan file ID/URL sesi/offset. Respons Google disimulasikan. Token dan detail mentah tidak disalin ke pesan atau storage lokal.
+
+Pemeriksaan read-only Google Cloud pada project pengguna menemukan tombol **Enable** untuk Google Drive API. Pengguna kemudian melaporkan sudah mengaktifkannya. Aktivasi dilakukan pengguna; keberhasilan Cek koneksi dan upload ke Google sesudah aktivasi **belum diverifikasi**. Tidak ada perubahan izin folder, status Production, atau billing oleh agen.
+
+Build Chrome ZIP/CRX dan Firefox XPI/ZIP 1.3.2 berhasil dengan konfigurasi .env yang ada. Manifest, integritas ZIP/CRC, kesesuaian seluruh 20 file dengan folder build, serta pengecualian .env/PEM diperiksa pada keempat paket. Tidak menjalankan ulang uji browser sintetis karena perubahan hanya diagnosis respons HTTP; belum menguji upload Google nyata sesudah aktivasi.
+
+## 1.3.1 — versi popup dan diagnosis redirect OAuth
+
+`npm test`: **73 test lulus**. Tambahan menguji kegagalan OAuth yang menampilkan URI persis yang dikirim dan panduan Authorized redirect URIs tanpa menyalin error/token mentah. Versi popup dibaca dari runtime.getManifest(), sehingga tidak mengikuti versi source yang belum di-Reload.
+
+Uji Chrome headless memeriksa badge versi sesuai manifest, URI tampilan/copy sama dengan helper OAuth, serta fallback pemilihan teks saat clipboard ditolak. Clipboard dan API Google disimulasikan; tidak membaca clipboard pengguna atau melakukan login Google. Uji build dapat memakai `EXTENSION_TEST_DIR=dist/chrome` untuk memverifikasi konfigurasi hasil .env.
+
+Diagnosis read-only pada browser pengguna mengonfirmasi client Web application hanya memiliki callback OAuth Playground, sedangkan popup memakai callback chromiumapp.org milik ID instalasinya. Pengguna kemudian melaporkan telah menambahkan URI tersebut. Pengguna memperbarui .env sesudah itu; Chrome/Firefox/CRX telah dibangun ulang dan konfigurasi paket dibandingkan dengan .env terbaru tanpa mencatat nilainya. Perubahan Google Cloud dilakukan pengguna; login/upload nyata setelah perubahan belum diverifikasi oleh pengujian otomatis.
+
+## 1.3.0 — refactor popup, 30 November–1 Desember 2026 (Asia/Jakarta)
+
+`npm test`: **72 test lulus**, mencakup log/fokus/AI/URL/export/quota sebelumnya dan refactor popup/background. `npm run check` memeriksa sintaks seluruh source dan script.
+
+Kasus baru mencakup:
+
+- Urutan URL Drive → checkbox layar → Nama lengkap, tanpa input password/halaman setting/tab perekam.
+- Mulai/akhir sesi dan unduh ulang tanpa kode dosen, termasuk endpoint internal sesi berakhir.
+- Drive kosong atau konfigurasi OAuth tidak tersedia tetap mengizinkan log dan ekspor lokal.
+- Checkbox menyiapkan izin/stream tanpa menyimpan video sebelum Mulai ujian.
+- Pemilihan layar terlambat setelah dibatalkan dihentikan tanpa file/stream tertinggal.
+- Host baru memulihkan rekaman tertinggal sebagai interrupted dengan akhir tidak diketahui.
+- Firefox hanya meminta mediaSource screen yang didukung; tidak fallback ke kamera.
+- Pemulihan storage host dapat dicoba lagi, serta pemisahan error transfer dari rekaman.
+- Lisensi MIT dan manifest offscreen khusus Chrome.
+
+`npm run test:browser` memakai **Chrome 158.0.8127.88 headless di macOS**, profile baru, bukan profile utama:
+
+- UI popup benar-benar dimuat. Tidak membuat tab pengaturan/perekam.
+- IndexedDB asli mempertahankan 20 chunk bersamaan, urutan/byte, dan penolakan anggaran secara atomik.
+- getDisplayMedia/picker **disimulasikan** dengan canvas: window ditolak; monitor siap tanpa file sebelum sesi.
+- **MediaRecorder asli** pada **offscreen document asli** menghasilkan WebM dari canvas. Menutup popup dan membukanya lagi tidak menghentikan stream/rekaman.
+- Selesai tanpa kode menghentikan video/final chunk dan log. JSON, CSV, WebM benar-benar diunduh ke folder test; isi JSON dan byte WebM diperiksa.
+- Google belum terhubung: tiga file antrean persisten dengan error dan data lokal dipertahankan. Coba ulang melalui popup menyelesaikan antrean memakai **Drive API simulasi**, bukan Google asli.
+- Screenshot popup tersedia di .build/popup-1.3.0-start.png dan .build/popup-1.3.0.png. Hasil JSON di .build/browser-popup-result.json.
+
+**Belum diverifikasi:** picker layar asli pada offscreen Chrome, background screen capture Firefox asli, izin Screen Recording OS, OAuth/redirect/folder Google nyata, upload/resume ke Google sebenarnya, Windows/Linux native, dan rekaman panjang selama ujian. Source default tetap kosong; Client ID pengguna dari .env diterapkan pada hasil build tanpa dimasukkan ke catatan pengujian. Uji sintetis tidak menggantikan pengujian ini. Headless/CDP dapat memakai nama download generik; parameter nama file pada source tetap menyertakan NIM/kode ujian/waktu/session ID, perlu uji manual browser normal.
+
+Build akhir Chrome ZIP/CRX dan Firefox XPI/ZIP 1.3.0 berhasil. Setiap paket memiliki 20 file yang cocok dengan source (config.js hasil build memuat OAuth dari .env), termasuk LICENSE MIT, tanpa tools.html/password ekspor atau kunci privat. Integritas ZIP serta tanda tangan CRX3 RSA/SHA-256 diperiksa; ID kunci tetap pkagicmpbcaigniclildmlbkiceabjic. XPI belum ditandatangani Mozilla. Instalasi CRX/XPI versi baru melalui UI browser belum diuji.
+
+## Menjalankan
+
+```sh
+npm test
+npm run check
+npm run test:browser
+```
+
+Unit test/build membutuhkan Node.js 20+ tanpa dependency npm. Test browser membutuhkan Node.js 22+, Chrome desktop terbaru dan izin menjalankan browser/localhost; CHROME_BIN dapat diatur. Profile/hasil dummy di .build/. API Google dan picker disimulasikan; tidak memakai akun atau merekam desktop pengguna.
+
+## Uji penerimaan sebelum ujian
+
+1. Load unpacked/temporary add-on pada setiap OS/browser target. Pastikan semua pengaturan hanya di popup dan tidak ada permintaan kode dosen.
+2. Tanpa Drive/video: isi identitas, mulai, pindah tab/URL, keluar aplikasi/kembali, tutup popup >30 detik, selesai dan ekspor ulang. Log lokal harus tetap ada.
+3. Centang video: belum boleh ada picker/rekaman. Klik Mulai ujian; batalkan picker atau pilih window/tab (harus ditolak tanpa sesi baru), lalu coba lagi dan pilih seluruh monitor. Sesi/video baru dimulai setelah sumber diterima. Tutup popup selama beberapa menit, lalu cek rekaman masih berjalan.
+4. Selama sesi, checkbox dikunci. Stop sharing dari browser: video berhenti, log tetap aktif. Gunakan Lanjutkan rekaman seluruh layar dan pilih monitor lagi untuk file baru. Selesai menghentikan semua stream dan menunggu final chunk; periksa WebM dapat diputar.
+5. Konfigurasikan OAuth test client. Cek link viewer (ditolak), writable (berhasil), folder dicabut/trashed (gagal). Popup yang tertutup saat login Google tidak boleh menghilangkan status hasil.
+6. Dengan Drive aktif, Selesai dan Kirim ke Drive tidak boleh memulai unduhan. Tutup popup saat upload; periksa seluruh file akhirnya di subfolder peserta. Putus koneksi di tengah upload besar, autentikasi ulang bila perlu dan retry pada sesi arsip yang sama. Tidak boleh mengunduh otomatis atau menduplikasi file yang sudah dikonfirmasi. Unduh manual tetap dapat dipakai bila diinginkan. Tanpa Drive, akhir sesi mengunduh JSON/CSV/video otomatis.
+7. Restart/reload/crash: log/interupsi dipertahankan; rekaman lama tidak dinyatakan berakhir pada waktu buatan. Pilih layar lagi untuk melanjutkan. Tidak menjamin video parsial dapat diputar.
+8. Turunkan anggaran pada salinan extension tes, jangan memenuhi disk utama. Error harus terlihat, video berhenti, bagian lama ada, dan log lokal tetap bekerja bila ruangnya tersedia.
+
+## Riwayat verifikasi
+
+Versi 1.2.0 memiliki 59 unit test dan uji headless IDB/MediaRecorder dengan canvas pada tab kontrol lama. Versi 1.1.0 memiliki 44 unit test metadata AI, tanpa uji XHR native. Versi 1.0.0 pernah diuji langsung pada Chrome/Firefox macOS untuk tab/fokus/heartbeat/reload dan unduhan JSON/CSV. Hasil historis itu tidak membuktikan fitur baru 1.3.0 sudah diuji native.
+
+
+## Konfigurasi .env pada build
+
+Pengujian tambahan memeriksa parsing literal/quote/komentar tanpa eksekusi shell, prioritas client bersama/per-browser/shell, validasi ID/redirect tanpa menampilkan nilai credentials, `.env` opsional, serta staging yang memasukkan OAuth publik saja. `.env`, `.env.local`, dan kunci PEM tidak masuk output; source config.js tidak diubah. Pengujian memakai project sementara dan Client ID dummy, bukan nilai `.env` pengguna. Hasil config.js build sengaja berbeda dari source karena memuat konfigurasi yang diterapkan.
+
+`npm run build:chrome` menghasilkan dist/chrome untuk Load unpacked serta ZIP; builder Firefox/CRX membaca `.env` yang sama. OAuth/login/upload Google nyata tetap belum diverifikasi.
+
+Verifikasi build dengan `.env` pengguna: konfigurasi Chrome/Firefox pada folder unpacked dan ZIP/XPI/CRX cocok dengan konfigurasi build yang diharapkan; integritas ZIP valid, tetap 20 file, dan tidak ada file .env atau PEM dalam paket. Tidak ada nilai Client ID/credentials yang ditulis ke hasil test.
