@@ -55,6 +55,8 @@ Kunci penandatanganan disimpan di `.build/keys/catatan-ujianku.pem` dan tidak ma
 
 ## Menjalankan pemeriksaan
 
+Untuk menyiapkan screenshot dan gambar listing Chrome Web Store, jalankan `npm run assets:store` dengan Node.js 22+ dan Chrome. File serta panduan penempatannya ada di [store-assets](store-assets/README.md). Proses ini memakai profile demo terpisah dan tidak mengubah data extension pada browser sehari-hari.
+
 ```sh
 npm test
 npm run check

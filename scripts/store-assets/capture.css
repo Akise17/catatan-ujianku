@@ -1,0 +1,48 @@
+:root { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #153d30; background: #eaf2e7; }
+* { box-sizing: border-box; }
+body { margin: 0; width: 1280px; height: 800px; overflow: hidden; }
+.screenshot { position: relative; isolation: isolate; display: flex; width: 1280px; height: 800px; padding: 48px 62px; gap: 55px; background: radial-gradient(ellipse at 8% 0%, #f6faf0 0, transparent 52%), #eaf2e7; }
+.copy { flex: 1; z-index: 1; padding-top: 5px; }
+.brand { display: flex; align-items: center; gap: 13px; font-size: 23px; font-weight: 780; letter-spacing: -.6px; margin-left: -6px; }
+.brand img { object-fit: contain; }
+.eyebrow { color: #27775c; font-size: 13px; line-height: 1; letter-spacing: 2px; font-weight: 750; text-transform: uppercase; margin: 54px 0 24px; }
+.copy h1 { font-size: 60px; line-height: 1.04; letter-spacing: -2.9px; font-weight: 780; margin: 0; max-width: 540px; white-space: pre-line; }
+.description { font-size: 21px; line-height: 1.5; color: #466255; max-width: 470px; margin: 26px 0 24px; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { display: flex; align-items: center; gap: 12px; color: #264c3a; font-size: 17px; line-height: 1.4; margin: 14px 0; }
+li:before { content: ""; width: 8px; height: 8px; background: #27815d; border-radius: 50%; flex: none; }
+.demo { font-size: 12px; letter-spacing: .25px; color: #5b7367; margin-top: 38px; }
+.steps { display: flex; gap: 8px; margin-top: 22px; }
+.steps span { width: 24px; height: 4px; border-radius: 2px; background: #c3d7c6; }
+.steps span.active { background: #17624d; width: 45px; }
+.app-window { position: relative; z-index: 1; width: 507px; height: 704px; flex: none; border: 1px solid #b7cebb; border-radius: 15px; overflow: hidden; background: #f5f7f3; box-shadow: 0 18px 50px #204a3422; }
+.window-bar { display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 17px; border-bottom: 1px solid #d2dfd0; font-size: 12px; color: #426450; background: #f6f9f2; }
+.window-dot { width: 7px; height: 7px; background: #5f8a6d; border-radius: 50%; }
+.live-label { margin-left: auto; font-size: 10px; color: #66816e; }
+.app-viewport { height: 664px; overflow: hidden; }
+iframe { border: 0; display: block; width: 390px; height: 511px; transform: scale(1.3); transform-origin: top left; background: #f5f7f3; }
+.decor { position: absolute; z-index: 0; border: 1px solid #d2e3ce; border-radius: 50%; pointer-events: none; }
+.decor-one { width: 480px; height: 480px; right: -225px; top: -220px; }
+.decor-two { width: 470px; height: 470px; left: -310px; bottom: -290px; }
+.promotion { display: none; position: relative; isolation: isolate; width: 100vw; height: 100vh; overflow: hidden; background: radial-gradient(ellipse at 30% 20%, #328b51, transparent 75%), #0b4b34; }
+.promo-orbit { position: absolute; z-index: -1; border: 1px solid #b3ed9040; border-radius: 50%; }
+.orbit-one { width: 640px; height: 640px; left: -120px; top: -210px; }
+.orbit-two { width: 800px; height: 800px; right: -410px; bottom: -520px; }
+.promo-mascot { position: absolute; width: 460px; height: 460px; object-fit: contain; left: 64px; top: 50px; filter: drop-shadow(0 12px 16px #032b3240); }
+.promo-copy { position: absolute; left: 595px; top: 116px; color: #f7ffed; }
+.promo-name { color: #c4edba; font-size: 21px; font-weight: 700; margin: 0 0 25px; }
+.promo-copy h1 { font-size: 57px; line-height: 1.06; font-weight: 760; letter-spacing: -2px; white-space: pre-line; margin: 0 0 20px; }
+.promo-copy > p:not(.promo-name) { font-size: 20px; color: #dcf0d4; margin: 0 0 25px; }
+.promo-copy > span { display: inline-block; border: 1px solid #9ace884d; background: #c4f39b12; border-radius: 20px; padding: 8px 14px; font-size: 13px; color: #d7ecc8; }
+body.promo { width: 100vw; height: 100vh; }
+body.promo .screenshot { display: none; }
+body.promo .promotion { display: block; }
+body.small .promo-mascot { width: 300px; height: 300px; left: 70px; top: -10px; filter: drop-shadow(0 5px 8px #032b3240); }
+body.small .promo-copy { display: none; }
+body.small .orbit-one { width: 390px; height: 390px; left: -135px; top: -180px; }
+body.small .orbit-two { width: 350px; height: 350px; right: -200px; bottom: -180px; }
+.icon-render { display: none; }
+html.icon, body.icon { background: transparent; width: 128px; height: 128px; }
+body.icon .screenshot, body.icon .promotion { display: none; }
+body.icon .icon-render { display: grid; place-items: center; width: 128px; height: 128px; }
+.icon-render img { width: 112px; height: 112px; object-fit: contain; }

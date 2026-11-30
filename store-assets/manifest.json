@@ -1,0 +1,112 @@
+{
+  "extension": "Catatan Ujianku",
+  "version": "1.4.4",
+  "created_at": "2026-11-30T19:28:59.323Z",
+  "source": "Actual Chrome-rendered extension UI in an isolated temporary profile; sample identity; local-only session, no video capture or Google account connected. Captions and promotional layouts are HTML/CSS.",
+  "files": [
+    {
+      "file": "en/1-setup-1280x800.jpg",
+      "width": 1280,
+      "height": 800,
+      "format": "JPEG",
+      "alpha": false,
+      "kind": "screenshot"
+    },
+    {
+      "file": "id/1-setup-1280x800.jpg",
+      "width": 1280,
+      "height": 800,
+      "format": "JPEG",
+      "alpha": false,
+      "kind": "screenshot"
+    },
+    {
+      "file": "en/2-identity-1280x800.jpg",
+      "width": 1280,
+      "height": 800,
+      "format": "JPEG",
+      "alpha": false,
+      "kind": "screenshot"
+    },
+    {
+      "file": "id/2-identity-1280x800.jpg",
+      "width": 1280,
+      "height": 800,
+      "format": "JPEG",
+      "alpha": false,
+      "kind": "screenshot"
+    },
+    {
+      "file": "en/3-active-1280x800.jpg",
+      "width": 1280,
+      "height": 800,
+      "format": "JPEG",
+      "alpha": false,
+      "kind": "screenshot"
+    },
+    {
+      "file": "id/3-active-1280x800.jpg",
+      "width": 1280,
+      "height": 800,
+      "format": "JPEG",
+      "alpha": false,
+      "kind": "screenshot"
+    },
+    {
+      "file": "en/4-finished-1280x800.jpg",
+      "width": 1280,
+      "height": 800,
+      "format": "JPEG",
+      "alpha": false,
+      "kind": "screenshot"
+    },
+    {
+      "file": "id/4-finished-1280x800.jpg",
+      "width": 1280,
+      "height": 800,
+      "format": "JPEG",
+      "alpha": false,
+      "kind": "screenshot"
+    },
+    {
+      "file": "en/promo-small-440x280.jpg",
+      "width": 440,
+      "height": 280,
+      "format": "JPEG",
+      "alpha": false,
+      "kind": "small"
+    },
+    {
+      "file": "en/promo-marquee-1400x560.jpg",
+      "width": 1400,
+      "height": 560,
+      "format": "JPEG",
+      "alpha": false,
+      "kind": "marquee"
+    },
+    {
+      "file": "id/promo-small-440x280.jpg",
+      "width": 440,
+      "height": 280,
+      "format": "JPEG",
+      "alpha": false,
+      "kind": "small"
+    },
+    {
+      "file": "id/promo-marquee-1400x560.jpg",
+      "width": 1400,
+      "height": 560,
+      "format": "JPEG",
+      "alpha": false,
+      "kind": "marquee"
+    },
+    {
+      "file": "icon-128.png",
+      "width": 128,
+      "height": 128,
+      "format": "PNG",
+      "alpha": true,
+      "kind": "icon"
+    }
+  ]
+}

@@ -9,6 +9,7 @@
     "test": "node scripts/test.mjs",
     "check": "node scripts/check.mjs",
     "test:browser": "node scripts/test-browser.mjs",
+    "assets:store": "node scripts/create-store-assets.mjs",
     "build:chrome": "node scripts/build-chrome-zip.mjs"
   },
   "engines": {

@@ -99,6 +99,7 @@ Ingin mengatur Google Drive, membuat paket, atau ikut mengembangkan project? Mul
 - [Firefox](FIREFOX.md) — paket dan pemasangan Firefox.
 - [Pencatatan request AI](AI-REQUESTS.md) — layanan yang dipantau dan batas pengamatan.
 - [Google OAuth Production](GOOGLE-PRODUCTION.md) — website, branding, dan langkah verifikasi.
+- [Gambar Chrome Web Store](store-assets/README.md) — screenshot EN/ID, ikon 128×128, dan gambar promo siap unggah.
 - [Hasil pengujian](TESTING.md) — bagian yang sudah diuji dan yang belum.
 
 Untuk bug, gunakan [GitHub Issues](https://github.com/Akise17/catatan-ujianku/issues) dengan contoh data dummy. Untuk bantuan privat atau pertanyaan privasi, email [ahmad.fauzan1603@gmail.com](mailto:ahmad.fauzan1603@gmail.com).

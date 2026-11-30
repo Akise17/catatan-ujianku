@@ -1,5 +1,13 @@
 # Hasil verifikasi
 
+## Aset Chrome Web Store — 1 Desember 2026
+
+`npm run assets:store` / `node scripts/create-store-assets.mjs` berhasil memakai Chrome headless dengan profile sementara dan source extension 1.4.4. UI popup asli dimuat dalam iframe pada bingkai presentasi HTML/CSS. Identitas contoh `Peserta Demo / DEMO-001 / UTS-DEMO` diisi lewat formulir; sesi benar-benar dimulai, perpindahan tab diamati, lalu sesi diakhiri dan JSON/CSV selesai diunduh ke folder sementara. Tidak mengganti teks/status UI atau menyisipkan log buatan. Tidak merekam layar pengguna atau menghubungkan akun Google untuk aset ini.
+
+Hasil: empat screenshot 1280×800 per bahasa EN/ID; promo kecil 440×280 dan marquee 1400×560 untuk kedua pilihan bahasa; serta satu ikon PNG transparan 128×128. Total 13 gambar. Kedua belas JPEG diperiksa sebagai 8-bit/3 komponen tanpa alpha dan dimensinya sesuai manifest aset. PNG diperiksa sebagai RGBA 128×128, sudut transparan, dan artwork tetap terlihat. Gambar diperiksa secara visual, termasuk formulir/persetujuan, status aktif, hasil ekspor, logo, serta teks promo. ZIP dibandingkan dengan seluruh file output dan integritas CRC valid.
+
+`npm run check` lulus. Tidak ada perubahan logika runtime extension dan tidak menambah unit test untuk aset ini. Aset belum diunggah/diajukan ke Chrome Web Store oleh script; penerimaan/review Store belum diverifikasi. Lihat `store-assets/README.md` untuk pemetaan file ke kolom upload.
+
 ## Audit GitHub Pages dan Google Production — 1 Desember 2026
 
 `git pull --ff-only origin main` berhasil dari `0d675fb` ke `ee10a74`, tanpa konflik atau perubahan lokal sebelumnya. Source website hasil merge berada di `docs/`. Pembacaan konfigurasi GitHub Pages terautentikasi menunjukkan `main` + `/docs`, HTTPS aktif, public, status `built`. Build/deployment `46489346327` berakhir `success`.
