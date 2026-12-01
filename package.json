@@ -5,10 +5,12 @@
   "scripts": {
     "build:crx": "bash scripts/build-crx.sh",
     "build:firefox": "node scripts/build-firefox.mjs",
+    "build:firefox:source": "node scripts/build-firefox-review-source.mjs",
     "build:chrome:zip": "node scripts/build-chrome-zip.mjs",
     "test": "node scripts/test.mjs",
     "check": "node scripts/check.mjs",
     "test:browser": "node scripts/test-browser.mjs",
+    "test:firefox": "node scripts/test-firefox-native.mjs",
     "assets:store": "node scripts/create-store-assets.mjs",
     "build:chrome": "node scripts/build-chrome-zip.mjs"
   },

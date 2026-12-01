@@ -1,5 +1,15 @@
 # Hasil verifikasi
 
+## Firefox Add-ons — 1 Desember 2026
+
+Paket Firefox 1.4.4 berhasil dibangun; nama tetap Catatan Ujianku dan ikon manifest berukuran 16/32/48/128 piksel. `npm test`: **110 lulus**, `npm run check`: lulus. `web-ext` 10 dan validator upload AMO: **0 error, 1 warning** untuk Android 140. Pengajuan hanya menargetkan Firefox desktop.
+
+Arsip source reviewer berhasil dibangun ulang tanpa `.env` asli: **29 file extension identik byte per byte** dengan paket unggahan. Source disertakan pada pengajuan; halaman AMO menampilkan **Version Submitted** untuk 1.4.4. Belum ada klaim persetujuan/publikasi.
+
+Smoke test pada **Firefox 161.0 headless, macOS arm64**, profil sementara, identitas dummy dan server fixture localhost: **9 pemeriksaan lulus** — mulai sesi, URL disanitasi, perubahan URL, perpindahan tab, heartbeat alarm sekitar 30 detik, status Firefox, akhir sesi tersimpan, JSON/CSV benar-benar terunduh, serta tidak menambah event setelah selesai. Laporan lokal: `.build/firefox-native-result.json`. `mediaSource` dan `getDisplayMedia` tersedia, tetapi pemeriksaan ketersediaan API bukan bukti rekaman berhasil. Peluncuran pertama gagal terhubung ke debugger; percobaan berikutnya berhasil. Assertion skrip awal diperbaiki agar membaca `type`, bukan `reason`; tidak ada perubahan runtime untuk meluluskan test.
+
+**Belum diuji pada versi Firefox ini:** picker/rekaman layar asli, izin layar OS, OAuth/upload Drive, interaksi manual toolbar, berpindah aplikasi/kembali, restart dan pemulihan sesi, Windows/Linux native. Pengujian lama di bawah adalah riwayat, bukan bukti fitur terbaru. Cara mengulang dan catatan reviewer ada di [panduan pengajuan](FIREFOX-SUBMISSION.md).
+
 ## Aset Chrome Web Store — 1 Desember 2026
 
 `npm run assets:store` / `node scripts/create-store-assets.mjs` berhasil memakai Chrome headless dengan profile sementara dan source extension 1.4.4. UI popup asli dimuat dalam iframe pada bingkai presentasi HTML/CSS. Identitas contoh `Peserta Demo / DEMO-001 / UTS-DEMO` diisi lewat formulir; sesi benar-benar dimulai, perpindahan tab diamati, lalu sesi diakhiri dan JSON/CSV selesai diunduh ke folder sementara. Tidak mengganti teks/status UI atau menyisipkan log buatan. Tidak merekam layar pengguna atau menghubungkan akun Google untuk aset ini.

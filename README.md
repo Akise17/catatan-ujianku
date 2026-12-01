@@ -97,6 +97,7 @@ Ingin mengatur Google Drive, membuat paket, atau ikut mengembangkan project? Mul
 - [Setup dan pengembangan](DEVELOPMENT.md) — konfigurasi, build, pengujian, dan struktur source.
 - [Google Drive dan rekaman layar](DRIVE-RECORDING.md) — koneksi Google, folder peserta, dan penanganan error.
 - [Firefox](FIREFOX.md) — paket dan pemasangan Firefox.
+- [Pengajuan Mozilla Add-ons](FIREFOX-SUBMISSION.md) — paket Firefox, informasi listing, dan catatan pengujian.
 - [Pencatatan request AI](AI-REQUESTS.md) — layanan yang dipantau dan batas pengamatan.
 - [Google OAuth Production](GOOGLE-PRODUCTION.md) — website, branding, dan langkah verifikasi.
 - [Gambar Chrome Web Store](store-assets/README.md) — screenshot EN/ID, ikon 128×128, dan gambar promo siap unggah.
