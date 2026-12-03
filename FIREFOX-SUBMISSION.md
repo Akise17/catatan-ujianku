@@ -28,8 +28,9 @@ Validasi 1 Desember 2026, baik `web-ext lint` 10 maupun validator upload AMO: **
 
 - Nama: **Catatan Ujianku**; kategori: **Tabs**; lisensi: **MIT**.
 - Email bantuan: **ahmad.fauzan1603@gmail.com**.
-- Bantuan: <https://akise17.github.io/catatan-ujianku/support.html>.
-- Privasi: <https://akise17.github.io/catatan-ujianku/privacy.html>.
+- Bantuan: <https://catatan-ujianku.jagaiot.com/support.html>.
+- Privasi: <https://catatan-ujianku.jagaiot.com/privacy.html>.
+- Homepage: <https://catatan-ujianku.jagaiot.com/>.
 - Source: <https://github.com/Akise17/catatan-ujianku>.
 - Rilis awal **experimental**, karena beberapa alur native belum diverifikasi.
 

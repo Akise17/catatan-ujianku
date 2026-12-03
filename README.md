@@ -8,7 +8,7 @@ Catat sesi ujian, simpan hasilnya, lalu kumpulkan bersama notebook Google Colab.
 
 Catatan tetap tersimpan di perangkat. Google Drive dan rekaman layar bersifat **opsional**.
 
-[Website](https://akise17.github.io/catatan-ujianku/) · [Privasi](https://akise17.github.io/catatan-ujianku/id/privacy.html) · [Bantuan](https://akise17.github.io/catatan-ujianku/id/support.html)
+[Pasang di Chrome](https://chromewebstore.google.com/detail/ichapodaekaabhehfbiddldjnikiddbk) · [Website](https://catatan-ujianku.jagaiot.com/) · [Privasi](https://catatan-ujianku.jagaiot.com/id/privacy.html) · [Bantuan](https://catatan-ujianku.jagaiot.com/id/support.html)
 
 ## Apa saja yang bisa dicatat?
 
@@ -24,15 +24,13 @@ Untuk penggunaan desktop di Windows, macOS, dan Linux. Panduan Firefox dan catat
 
 ### Chrome
 
-1. [Unduh source project](https://github.com/Akise17/catatan-ujianku/archive/refs/heads/main.zip), lalu ekstrak ZIP-nya.
-2. Buka `chrome://extensions` di Chrome.
-3. Aktifkan **Developer mode** di kanan atas.
-4. Klik **Load unpacked**, lalu pilih folder **extension** di dalam project yang sudah diekstrak.
-5. Pin **Catatan Ujianku** ke toolbar agar mudah dibuka.
+Catatan Ujianku sudah tersedia di **Chrome Web Store**.
 
-Jika kamu menerima paket extension dari pengajar/pengelola, ekstrak paket tersebut lalu pilih folder yang berisi `manifest.json`.
+1. Buka [Catatan Ujianku di Chrome Web Store](https://chromewebstore.google.com/detail/ichapodaekaabhehfbiddldjnikiddbk).
+2. Klik **Tambahkan ke Chrome / Add to Chrome**, lalu konfirmasi pemasangan.
+3. Pin **Catatan Ujianku** ke toolbar agar mudah dibuka.
 
-Pemasangan dari source di atas bisa langsung dipakai untuk pencatatan lokal. Untuk Google Drive, gunakan paket yang sudah dikonfigurasi pengelola. [Panduan menyiapkan paket](DEVELOPMENT.md).
+Untuk pengembangan atau paket manual dari pengajar, gunakan [panduan Developer mode dan Load unpacked](DEVELOPMENT.md#memasang-manual-di-chrome). Pemasangan dari source bisa langsung dipakai untuk log lokal; Google Drive memerlukan konfigurasi OAuth pada paket tersebut.
 
 ### Firefox
 
@@ -88,7 +86,7 @@ Pencatatan jaringan tidak membaca isi request/respons, prompt, cookie, atau keti
 
 Log dapat dimodifikasi oleh pemilik perangkat. Kehilangan fokus, koneksi putus, atau request ke layanan AI **bukan bukti kecurangan dengan sendirinya**.
 
-Baca [Kebijakan Privasi](https://akise17.github.io/catatan-ujianku/id/privacy.html) dan [panduan menghapus data](https://akise17.github.io/catatan-ujianku/id/data-deletion.html).
+Baca [Kebijakan Privasi](https://catatan-ujianku.jagaiot.com/id/privacy.html) dan [panduan menghapus data](https://catatan-ujianku.jagaiot.com/id/data-deletion.html).
 
 ## Untuk pengajar dan pengembang
 

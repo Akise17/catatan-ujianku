@@ -1,5 +1,7 @@
 # Gambar Chrome Web Store
 
+Listing publik: [Catatan Ujianku di Chrome Web Store](https://chromewebstore.google.com/detail/ichapodaekaabhehfbiddldjnikiddbk). Website resmi: <https://catatan-ujianku.jagaiot.com/>.
+
 Gambar siap unggah untuk **Catatan Ujianku 1.4.4**. Screenshot dan promo memakai **JPEG RGB tanpa alpha/transparansi**. Ikon Store memakai **PNG 128×128 transparan** dari logo yang sama. Ukuran disesuaikan dengan kolom Developer Dashboard.
 
 ## File yang dipakai

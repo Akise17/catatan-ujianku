@@ -1,85 +1,95 @@
 # Website dan kesiapan Google OAuth Production
 
-Situs statis ada di `docs/`. Bahasa default EN; versi ID di `docs/id/`. Tidak memerlukan server, akun situs, atau build. Dokumen ini tidak mengubah scope Drive atau konfigurasi OAuth extension.
+Website resmi Catatan Ujianku sekarang **https://catatan-ujianku.jagaiot.com/**. Source statis ada di `docs/`, dengan bahasa EN sebagai default dan ID di `docs/id/`. Hosting tetap menggunakan GitHub Pages; tidak memerlukan server atau backend.
 
-## URL dan diagnosis GitHub Pages
+Chrome sudah tersedia di [Chrome Web Store](https://chromewebstore.google.com/detail/ichapodaekaabhehfbiddldjnikiddbk). Publikasi extension, verifikasi branding Google, dan persetujuan scope Drive adalah proses yang terpisah.
 
-Repository `Akise17/catatan-ujianku` adalah **project site**, sehingga alamatnya **https://akise17.github.io/catatan-ujianku/**. Alamat https://akise17.github.io/ adalah alamat user site yang berbeda; 404 di alamat root tidak berarti project site gagal.
+## Alamat resmi
 
-Pada **1 Desember 2026 (Asia/Jakarta)**, pemeriksaan langsung menunjukkan:
+| Halaman | URL |
+| --- | --- |
+| Homepage EN | https://catatan-ujianku.jagaiot.com/ |
+| Homepage ID | https://catatan-ujianku.jagaiot.com/id/ |
+| Privacy policy | https://catatan-ujianku.jagaiot.com/privacy.html |
+| Terms of service | https://catatan-ujianku.jagaiot.com/terms.html |
+| Support | https://catatan-ujianku.jagaiot.com/support.html |
+| Data deletion | https://catatan-ujianku.jagaiot.com/data-deletion.html |
 
-- Pages memakai `Deploy from a branch`, branch `main`, folder `/docs`, HTTPS aktif, status `built`.
-- Homepage, Privacy, Terms, Support, Data Deletion dan kelima halaman ID memberi HTTP **200** tanpa autentikasi. CSS dan logo juga HTTP 200.
-- Build Pages untuk commit `ee10a74` selesai dengan hasil `success`.
-- Alamat root `https://akise17.github.io/` memberi HTTP 404. Gunakan alamat project site di seluruh konfigurasi Google dan tautan extension.
+Versi ID halaman pendukung memakai path `/id/`, misalnya https://catatan-ujianku.jagaiot.com/id/privacy.html. Tautan relatif di website tetap berada pada domain resmi. Setiap halaman HTML menetapkan canonical URL pada domain baru.
 
-Jika ingin situs di root juga, diperlukan repository user site bernama `Akise17/akise17.github.io` dengan Pages-nya sendiri. Mengganti source `/docs` menjadi `/ (root)` pada repository extension ini tidak mengubahnya menjadi user site. Repository user site belum dibuat oleh perubahan ini.
+## Penerbitan GitHub Pages
 
-Referensi: [jenis situs GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages), [diagnosis 404](https://docs.github.com/en/pages/getting-started-with-github-pages/troubleshooting-404-errors-for-github-pages-sites).
+1. Publikasikan perubahan website ke branch `main`.
+2. Settings → Pages → Deploy from a branch → **main → /docs**.
+3. Custom domain: **catatan-ujianku.jagaiot.com**. File `docs/CNAME` menyimpan hostname tersebut; jangan menambahkan `https://` atau path.
+4. DNS untuk subdomain: record **CNAME**, nama `catatan-ujianku`, tujuan `akise17.github.io`. Tujuan DNS tidak menyertakan nama repository atau path. Atur custom domain di GitHub sebelum mengarahkan DNS.
+5. Sesudah DNS dan sertifikat siap, aktifkan **Enforce HTTPS**. GitHub menyediakan sertifikat untuk konfigurasi yang valid.
+6. Tunggu deployment selesai di Actions, lalu periksa homepage, seluruh halaman EN/ID, CSS dan logo tanpa login.
 
-## Penerbitan
+Domain resmi disajikan pada root `/`; nama repository tidak perlu ditambahkan ke URL. Alamat GitHub Pages lama tidak dipakai lagi untuk konfigurasi branding atau tautan dokumentasi. Jangan upload `.env`, token, client secret, kunci PEM, atau catatan/video ujian ke website.
 
-1. Publikasikan perubahan website yang telah diperiksa ke `main` melalui alur Git project.
-2. Settings → Pages → Deploy from a branch → **main → /docs** → Save. Konfigurasi ini sudah teramati benar pada pemeriksaan di atas.
-3. Tunggu build/deployment Pages di Actions selesai, kemudian periksa URL project site dan seluruh tautan EN/ID tanpa login.
-4. Situs hanya berisi HTML/CSS/logo statis. Jangan upload `.env`, token, client secret, kunci PEM, atau file ujian.
-5. Untuk perbaikan website saja tidak perlu mengubah redirect OAuth, membangun ulang extension, atau menaikkan versinya.
+Referensi: [custom domain GitHub Pages](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site), [HTTPS](https://docs.github.com/en/pages/getting-started-with-github-pages/securing-your-github-pages-site-with-https).
 
 ## Nilai untuk Google Auth Platform → Branding
 
 | Isian | Nilai |
 | --- | --- |
 | App name | Catatan Ujianku |
-| Home page | https://akise17.github.io/catatan-ujianku/ |
-| Privacy policy | https://akise17.github.io/catatan-ujianku/privacy.html |
-| Terms of service | https://akise17.github.io/catatan-ujianku/terms.html |
-| Authorized domain | `akise17.github.io`, setelah verifikasi kepemilikan/diterima Google |
+| Home page | https://catatan-ujianku.jagaiot.com/ |
+| Privacy policy | https://catatan-ujianku.jagaiot.com/privacy.html |
+| Terms of service | https://catatan-ujianku.jagaiot.com/terms.html |
+| Authorized domain untuk website | `jagaiot.com`, setelah diverifikasi dengan akun pemilik project |
 | User support email | `ahmad.fauzan1603@gmail.com` |
 | Developer contact | `ahmad.fauzan1603@gmail.com` |
 
-Pemilik mengonfirmasi email tersebut untuk publikasi pada **1 Desember 2026**. Halaman Privacy, Support dan Data Deletion EN/ID menyediakan kontak `mailto:` yang sama. Email di Cloud Console tetap perlu dikonfigurasi pemilik; tidak diubah otomatis oleh source website.
+Authorized domain memakai top private domain **jagaiot.com**, sedangkan URL website memakai subdomain **catatan-ujianku.jagaiot.com**. Pertahankan domain callback yang diperlukan client extension. Homepage dan redirect OAuth memiliki fungsi berbeda; jangan mengganti redirect extension dengan alamat website.
 
-URL tambahan: https://akise17.github.io/catatan-ujianku/support.html dan https://akise17.github.io/catatan-ujianku/data-deletion.html.
+Perbarui juga URL homepage/privacy/support pada listing Chrome Web Store dan Mozilla Add-ons. Perubahan source dokumentasi tidak otomatis mengubah isian pada kedua store atau Google Cloud.
 
-## Pemeriksaan isi halaman
+Untuk perubahan website saja tidak perlu mengganti Client ID, scope, atau menaikkan versi extension. Tautan Privacy pada source popup sudah memakai domain baru; instalasi/paket yang sudah dipublikasikan mengikuti versi yang didistribusikan dan memerlukan rilis baru untuk menerima perubahan source.
 
-- Homepage menjelaskan fungsi extension, identitas, pencatatan tab/fokus/request AI, video opsional, Drive opsional dan akses Drive penuh; menautkan Privacy/Terms/Support/Deletion serta source.
-- Privacy menjelaskan akses/penggunaan/penyimpanan/pembagian data Google, token sementara, penerima folder Drive, retensi, Limited Use, pilihan pengguna dan penghapusan.
-- Batas pengamatan browser/profile dijelaskan. Request background bukan bukti tab sedang dipakai. Stop sharing menghentikan **video saja**; akhir ujian menghentikan log.
-- Support dan Deletion menyediakan email privat. GitHub Issues tetap untuk bug non-sensitif; pengguna tidak diminta mengunggah catatan ujian atau token ke issue publik.
-- Tidak ada analytics, formulir, backend pengembang, atau klaim log anti-manipulasi. Kebijakan hosting GitHub tetap ditautkan.
+## Verifikasi kepemilikan domain
 
-Kelengkapan halaman bukan jaminan persetujuan Google. Pemilik tetap perlu meninjau kesesuaian praktik, kebijakan pendidikan, dan deklarasi di Cloud Console.
+1. Masuk Search Console dengan akun yang juga menjadi Owner project Google Cloud.
+2. Tambahkan/periksa **Domain Property `jagaiot.com`**.
+3. Pasang TXT verifikasi yang diberikan Google pada DNS domain, lalu tekan Verify. Gunakan token asli dari Search Console; jangan memakai token contoh atau menganggap tag HTML lama memverifikasi domain baru.
+4. Pastikan akun pemilik terverifikasi sama dengan akun pemilik project, lalu ajukan ulang branding menggunakan URL resmi di atas.
 
-## Verifikasi domain
+Panduan penanganan domain Google meminta verifikasi DNS-level Domain Property. Verifikasi HTML untuk sebuah URL-prefix bukan bukti bahwa domain baru sudah diverifikasi. Tag `google-site-verification` lama tetap ada di homepage. Tag HTML tambahan yang diberikan pemilik pada **3 Desember 2026** juga dipasang di `<head>` homepage untuk pemeriksaan properti yang memberikan token tersebut. Setelah deployment, tekan Verify pada Search Console; pemasangan tag bukan bukti persetujuan Google. Domain baru tetap harus diperiksa dengan properti dan metode yang tepat.
 
-Google meminta verifikasi kepemilikan domain yang dipakai pada homepage/kebijakan dan kredensial OAuth melalui Search Console, dengan akun yang terkait sebagai Owner/Editor project Google Cloud. Halaman HTTP 200 dan kepemilikan repository GitHub **belum membuktikan** verifikasi tersebut. [Persyaratan brand Google](https://developers.google.com/identity/protocols/oauth2/production-readiness/brand-verification).
+Pemeriksaan ulang pada 2 Desember 2026 masih menolak kepemilikan alamat GitHub Pages lama meskipun URL-prefix terverifikasi. Pada hari itu formulir banding diisi dengan bukti akun/properti yang teramati. Riwayat itu tidak menjadi bukti bahwa `jagaiot.com`, branding, atau scope Drive sudah disetujui. Perubahan dokumentasi ini tidak mengubah konfigurasi akun Google atau mengirim pengajuan verifikasi baru.
 
-Untuk URL-prefix property, Search Console menyediakan metode file HTML atau meta tag bila tersedia untuk property tersebut. Tempel token/file yang diberikan Google persis; jangan memakai nilai contoh. Verifikasi sebuah prefix/path belum otomatis membuktikan seluruh authorized domain. Ikuti domain/property yang diminta Google. Bila perlu menyajikan verifikasi pada root host `akise17.github.io`, project site `/catatan-ujianku/` saja tidak menyediakan root itu; user site terpisah dapat diperlukan. Penerimaan domain GitHub Pages oleh pemeriksa Google belum diverifikasi. [Panduan Search Console](https://support.google.com/webmasters/answer/9008080).
+Referensi: [persyaratan brand](https://developers.google.com/identity/protocols/oauth2/production-readiness/brand-verification), [penanganan verifikasi domain](https://support.google.com/cloud/answer/13804266?hl=en), [Search Console](https://support.google.com/webmasters/answer/9008080).
 
-Tag `google-site-verification` yang diberikan pemilik pada 1 Desember 2026 dipasang dalam `<head>` homepage `docs/index.html`. Setelah deployment, pemilik perlu menekan **Verify** di Search Console untuk property yang memberikan token tersebut. Pemasangan tag belum membuktikan verifikasi Google berhasil. Pertahankan tag setelah berhasil agar kepemilikan tetap dapat diperiksa. Ikuti pesan Google untuk menunggu 24 jam sebelum mengajukan ulang verifikasi branding. Jika domain/property yang diperlukan tidak dapat diverifikasi atau tidak diterima Google, pilih domain yang dapat Anda verifikasi lalu perbarui URL website dan tautan kebijakan extension.
+## Isi website dan privasi
+
+- Homepage menjelaskan log tab/fokus/request AI, rekaman opsional, Drive opsional dan izin Drive penuh, serta menautkan instalasi Chrome, panduan Firefox, Privacy, Terms, Support dan Deletion.
+- Privacy menjelaskan data yang diakses, penggunaan/penyimpanan/pembagian data Google, token sementara, penerima folder Drive, retensi, Limited Use dan pilihan penghapusan.
+- Batas browser/profile dan request background dijelaskan. Stop sharing menghentikan video; akhir ujian menghentikan pencatatan aktivitas.
+- Kontak EN/ID memakai email publik yang ditentukan pemilik. GitHub Issues hanya untuk laporan non-sensitif.
+- Tidak ada analytics, formulir, backend pengembang atau klaim log kebal manipulasi. Kebijakan hosting GitHub tetap ditautkan.
+
+Kelengkapan halaman dan tersedianya extension di Store tidak menjamin persetujuan Google OAuth. Pemilik tetap meninjau kesesuaian praktik, privasi institusi/peserta dan deklarasi di Console.
 
 ## Scope Drive dan review Production
 
-Extension saat ini meminta `https://www.googleapis.com/auth/drive`, yaitu **restricted scope**. Alur menerima link folder yang sudah ada, memeriksa metadata/kemampuan menambahkan file, mencari/membuat subfolder peserta, mereservasi ID, mengunggah JSON/CSV/WebM setelah ujian, serta memverifikasi/melanjutkan transfer. Request langsung dari extension ke Google; tidak ada backend pengembang atau scope profil Google. Token sementara tidak diekspor.
+Extension meminta `https://www.googleapis.com/auth/drive`, yaitu **restricted scope**. Alur menerima link folder writable yang sudah ada, memeriksa metadata, mencari/membuat subfolder peserta, mereservasi ID, mengunggah JSON/CSV/WebM setelah ujian, dan memverifikasi/melanjutkan transfer. Request langsung ke Google tanpa backend pengembang atau scope profil Google; token sementara tidak diekspor.
 
-Untuk justifikasi review, jelaskan alur tersebut dan mengapa akses per-file belum mencukupi untuk implementasi sekarang. Jangan mengklaim izin penuh hanya mencakup satu folder. Google merekomendasikan `drive.file` dengan pemilihan file/folder yang diotorisasi pengguna, misalnya Google Picker. Migrasi membutuhkan perubahan kode/alur dan pengujian; bukan sekadar mengganti scope di console. [Scope Drive](https://developers.google.com/workspace/drive/api/guides/api-specific-auth).
+Justifikasi harus menjelaskan alur tersebut. Jangan menyatakan izin penuh hanya berlaku untuk satu folder. Alternatif `drive.file` dengan pemilihan yang diotorisasi pengguna, misalnya Google Picker, memerlukan perubahan kode dan pengujian; tidak cukup mengganti scope di Console. [Scope Drive](https://developers.google.com/workspace/drive/api/guides/api-specific-auth).
 
-Status Production, verifikasi brand, dan persetujuan restricted scope adalah hal yang berbeda. Google dapat meminta justifikasi, demo reviewer, atau menolak penggunaan scope. Persyaratan security assessment bergantung pada penanganan restricted data, termasuk akses dari/melalui server pihak ketiga; belum ada penetapan pengecualian/biaya oleh Google untuk aplikasi ini. [Verifikasi restricted scope](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification).
+Status Production, branding dan persetujuan restricted scope berbeda. Google dapat meminta justifikasi, demo atau menolak scope. Persyaratan security assessment bergantung pada penanganan restricted data; belum ada penetapan pengecualian/biaya oleh Google untuk aplikasi ini. [Verifikasi restricted scope](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification).
 
-## Checklist sebelum pengajuan
+## Checklist pengajuan Google
 
-- [x] Website HTTPS publik dan 10 halaman EN/ID dapat diakses tanpa login pada pemeriksaan 1 Desember 2026.
-- [x] Homepage menautkan Privacy/Terms/Support/Deletion dengan disclosure sesuai fitur yang ada.
-- [x] Pemilik menentukan email bantuan/privasi; source EN/ID memakai email tersebut.
-- [x] Perubahan email/disclosure dipublikasikan melalui commit `46386eb`; seluruh 10 halaman live cocok dengan source dan HTTP 200.
-- [ ] Pemilik meninjau kebijakan, identitas pengelola, dan kebutuhan privasi institusi/peserta.
-- [ ] Verifikasi authorized domain/property yang diminta di Search Console.
-- [ ] Isi Branding dan email kontak di Google Auth Platform dengan URL project site yang benar.
-- [ ] Konfigurasikan OAuth client Production, callback persis dari build yang didistribusikan, Drive API, dan scope yang benar. Client ID/redirect tidak diubah oleh website.
-- [ ] Siapkan demo reviewer tanpa edit dengan identitas dummy: consent, mode lokal, scope OAuth, folder writable, mulai/akhir ujian, upload, putuskan token, serta instruksi penghapusan/pencabutan akses. Jangan tampilkan token atau data ujian nyata.
-- [ ] Uji OAuth/upload pada build dan akun yang diajukan. Upload JSON/CSV/WebM asli pernah dikonfirmasi pada instalasi pengujian; ini belum membuktikan client Production atau seluruh OS/browser teruji. Lihat TESTING.md.
-- [ ] Ajukan verifikasi brand/scope dan tunggu hasil Google. Status Production/Console belum diubah oleh pengerjaan ini.
-- [ ] Jika masuk Chrome Web Store, samakan URL kebijakan, disclosure dan deklarasi izin dengan implementasi sebenarnya.
+- [x] Domain website resmi dan tautan dokumentasi memakai `catatan-ujianku.jagaiot.com`.
+- [x] Source GitHub Pages menyimpan hostname baru dalam `docs/CNAME`.
+- [x] Chrome tersedia melalui link Chrome Web Store resmi.
+- [x] Halaman EN/ID menyediakan disclosure, tautan privasi dan kontak bantuan.
+- [ ] Periksa/verifikasi Domain Property `jagaiot.com` dengan akun Owner project yang sesuai.
+- [ ] Perbarui Branding Google dan URL pada kedua listing store dengan domain resmi.
+- [ ] Konfigurasikan OAuth client, callback persis dari instalasi yang didistribusikan, Drive API dan scope yang benar. Website tidak mengubah Client ID/redirect.
+- [ ] Siapkan demo reviewer dengan identitas dummy: consent, mode lokal, OAuth, folder writable, mulai/akhir, upload, pencabutan token dan penghapusan data.
+- [ ] Uji OAuth/upload pada build dan akun yang diajukan; pengujian terdahulu tidak membuktikan seluruh browser/OS sudah teruji. Lihat [TESTING.md](TESTING.md).
+- [ ] Ajukan verifikasi brand/scope dan periksa hasil Google; jangan menyamakan rilis Store dengan persetujuan OAuth.
 
 Referensi tambahan: [OAuth branding](https://support.google.com/cloud/answer/15549049), [OAuth policies](https://developers.google.com/identity/protocols/oauth2/policies), [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), [Chrome Web Store policies](https://developer.chrome.com/docs/webstore/program-policies/policies).

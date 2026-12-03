@@ -2,6 +2,17 @@
 
 Panduan ini untuk pengajar/pengelola yang menyiapkan paket dan pengembang yang mengubah source. Untuk pemasangan dan penggunaan sehari-hari, mulai dari [README](README.md).
 
+Website resmi: <https://catatan-ujianku.jagaiot.com/>. Untuk penggunaan biasa, [pasang dari Chrome Web Store](https://chromewebstore.google.com/detail/ichapodaekaabhehfbiddldjnikiddbk).
+
+## Memasang manual di Chrome
+
+1. [Unduh source project](https://github.com/Akise17/catatan-ujianku/archive/refs/heads/main.zip), lalu ekstrak ZIP-nya.
+2. Buka `chrome://extensions` dan aktifkan **Developer mode**.
+3. Klik **Load unpacked**, lalu pilih folder `extension/` yang berisi `manifest.json`.
+4. Pin Catatan Ujianku ke toolbar.
+
+Untuk paket yang sudah menerapkan `.env`, pilih folder hasil build `dist/chrome/`. Jika menerima ZIP hasil build dari pengajar, ekstrak dahulu dan pilih folder yang berisi `manifest.json`. Data instalasi manual terpisah dari instalasi Chrome Web Store; mengganti instalasi dapat mengubah ID extension dan redirect OAuth.
+
 ## Persiapan
 
 Source menggunakan JavaScript dan Manifest V3. Tidak ada backend, database, atau akun extension. Node.js **20+** diperlukan untuk build/unit test; uji browser opsional memerlukan Node.js **22+** dan Chrome desktop. Tidak perlu `npm install`.

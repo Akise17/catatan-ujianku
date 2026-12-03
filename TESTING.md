@@ -1,5 +1,17 @@
 # Hasil verifikasi
 
+## Domain resmi dan Chrome Web Store — 3 Desember 2026
+
+Website resmi berpindah ke **https://catatan-ujianku.jagaiot.com/**. Perubahan `docs/CNAME` milik pengguna diambil dari `main` melalui fast-forward ke `a795ab1`, lalu dokumentasi, canonical URL seluruh halaman EN/ID, tautan Privacy pada source popup, dan tombol instalasi diperbarui. README kini mengutamakan [Chrome Web Store](https://chromewebstore.google.com/detail/ichapodaekaabhehfbiddldjnikiddbk); Developer mode/Load unpacked tetap dijelaskan di DEVELOPMENT.md.
+
+Pemeriksaan HTTP publik tanpa login mengonfirmasi listing Chrome merespons **200**, berjudul **Catatan Ujianku - Chrome Web Store**, dan menyertakan **Add to Chrome**. Ini memverifikasi tersedianya listing, bukan pengujian instalasi atau OAuth dari paket Store. Status Firefox tidak diperiksa ulang pada perubahan dokumentasi ini.
+
+Parser HTML memeriksa **10 halaman** dan **182 tautan/aset/anchor lokal**, bahasa EN/ID, canonical URL domain resmi, serta link Chrome pada setiap halaman. Tidak ada alamat website lama pada source teks terlacak. Tag Google tambahan dari pemilik terpasang satu kali di `<head>` homepage; tag sebelumnya dipertahankan. `npm run check` dan `git diff --check` lulus. Pemeriksaan ini tidak menjalankan ulang suite runtime atau perekaman browser karena perubahan hanya dokumentasi, metadata dan tautan.
+
+Sebelum publikasi revisi ini, **13 URL** pada domain baru (10 HTML, CSS, logo dan alias `/id/`) sudah merespons HTTP 200. Pemeriksaan tersebut membuktikan domain dan halaman dapat diakses, sedangkan tag/canonical/CTA baru diperiksa di source sampai deployment selesai.
+
+Tag yang dipublikasikan tetap perlu diverifikasi melalui Search Console. Pembaruan source tidak mengubah konfigurasi Google Cloud, isian listing store atau paket extension yang sudah terpasang. Hasil audit lama di bawah tetap merupakan riwayat pada tanggalnya.
+
 ## Firefox Add-ons — 1 Desember 2026
 
 Paket Firefox 1.4.4 berhasil dibangun; nama tetap Catatan Ujianku dan ikon manifest berukuran 16/32/48/128 piksel. `npm test`: **110 lulus**, `npm run check`: lulus. `web-ext` 10 dan validator upload AMO: **0 error, 1 warning** untuk Android 140. Pengajuan hanya menargetkan Firefox desktop.
@@ -22,7 +34,7 @@ Hasil: empat screenshot 1280×800 per bahasa EN/ID; promo kecil 440×280 dan mar
 
 `git pull --ff-only origin main` berhasil dari `0d675fb` ke `ee10a74`, tanpa konflik atau perubahan lokal sebelumnya. Source website hasil merge berada di `docs/`. Pembacaan konfigurasi GitHub Pages terautentikasi menunjukkan `main` + `/docs`, HTTPS aktif, public, status `built`. Build/deployment `46489346327` berakhir `success`.
 
-Pemeriksaan HTTP langsung tanpa kredensial mengonfirmasi homepage project `https://akise17.github.io/catatan-ujianku/`, Privacy, Terms, Support, Deletion, kelima halaman ID, CSS, dan logo semuanya HTTP 200. Alamat user site `https://akise17.github.io/` tetap HTTP 404; project site tidak diterbitkan di root tersebut.
+Pemeriksaan HTTP langsung tanpa kredensial pada 1 Desember 2026 mengonfirmasi homepage project di alamat GitHub Pages sebelum migrasi domain, Privacy, Terms, Support, Deletion, kelima halaman ID, CSS, dan logo semuanya HTTP 200. Root user site saat itu HTTP 404. Hasil historis ini tidak menjadi pemeriksaan domain baru; lihat bagian migrasi domain di atas untuk pemeriksaan terbaru.
 
 Pemilik memilih `ahmad.fauzan1603@gmail.com` untuk kontak publik. Source Privacy/Support/Deletion EN/ID diperbarui dengan enam tautan mailto. Disclosure stop sharing diperbaiki agar tidak mengklaim log ikut berhenti, dan batas browser/profile serta request background diperjelas. Parser HTML memverifikasi 10 halaman, 172 tautan/aset/anchor lokal, bahasa EN/ID, enam kontak, kesesuaian logo, serta tidak adanya script/form. `npm test`: **110 test lulus**; `npm run check` lulus.
 
