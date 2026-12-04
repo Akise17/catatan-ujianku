@@ -4,6 +4,8 @@ Disiapkan 4 Desember 2026 untuk versi **1.4.5**, dengan alur **tempel link folde
 
 Branding sudah verified. Deklarasi full Drive, kategori **Drive productivity**, dan justifikasi di bawah sudah disimpan di Data Access pada 4 Desember 2026. Video belum dibuat oleh pemilik saat dokumen ini disiapkan. Pengajuan akhir perlu video yang valid dan pemeriksaan formulir Console. Keputusan izin minimum dan kewajiban CASA tetap milik Google.
 
+Callback Firefox `http://127.0.0.1/mozoauth2/8bfa639658ca0678db73868dd0ef535d5785abf6` telah disetujui pemilik dan dikonfirmasi terdaftar pada Web client 1 setelah pemuatan ulang halaman pada 4 Desember 2026. Konfirmasi konfigurasi ini tidak membuktikan OAuth/upload Google nyata sudah berhasil di Firefox.
+
 ## Justifikasi yang disimpan di Console
 
 945 karakter, batas isian 1.000 karakter:

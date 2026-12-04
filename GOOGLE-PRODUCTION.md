@@ -90,7 +90,7 @@ Status Production, branding dan persetujuan restricted scope berbeda. Google dap
 - [x] Branding domain resmi disetujui dan dipublikasikan; tidak perlu mengulang verifikasi domain untuk branding yang sama. Metode DNS tidak diperiksa ulang dalam audit 4 Desember.
 - [x] Drive API aktif, Client ID konfigurasi build sesuai, callback Chrome Store terdaftar, full Drive dan justifikasi disimpan di Data Access.
 - [x] Bahan review, data flow, naskah video dan penjelasan keamanan disiapkan; source/paket 1.4.5 memperbarui Privacy dan revocation. **114 tes otomatis**, **14 pemeriksaan Chrome**, **9 pemeriksaan Firefox native** lulus; Drive dimock pada tes browser.
-- [ ] Simpan callback Firefox yang telah diperoleh dari API native, setelah persetujuan perubahan Authorized redirect URIs oleh pemilik.
+- [x] Pemilik menyetujui callback Firefox pada 4 Desember 2026. URI `http://127.0.0.1/mozoauth2/8bfa639658ca0678db73868dd0ef535d5785abf6` dikonfirmasi terdaftar pada Web client 1 setelah halaman client dimuat ulang. Login/upload Google nyata di Firefox tetap perlu diuji.
 - [ ] Rekam video OAuth/upload Google asli dengan identitas dummy dan masukkan link YouTube pada Data Access. Prepare for verification menampilkan **missing demo video**; jangan mengisi video pengganti yang tidak menunjukkan OAuth sebenarnya.
 - [ ] Uji OAuth/upload/revocation nyata pada build dan akun yang diajukan. Windows/Linux dan pemilih layar native belum diverifikasi oleh tes macOS tersebut. Lihat [TESTING.md](TESTING.md).
 - [ ] Distribusikan pembaruan paket 1.4.5 melalui proses review store; membangun paket lokal tidak memperbarui instalasi Store secara otomatis.

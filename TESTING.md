@@ -8,6 +8,7 @@
 - Firefox native headless macOS: **9 pemeriksaan lulus**, meliputi perpindahan tab, URL bersih, heartbeat, akhir sesi dan unduhan JSON/CSV nyata. Peluncuran debugger pertama ditolak; pengulangan berhasil. Callback dari API browser: `http://127.0.0.1/mozoauth2/8bfa639658ca0678db73868dd0ef535d5785abf6`.
 - Paket Chrome ZIP, Firefox XPI/ZIP dan reviewer source dibangun ulang; **29 file executable** source reviewer identik byte per byte. Tautan Privacy pada paket memakai domain resmi.
 - Google Cloud: branding verified; full Drive, kategori Drive productivity, justifikasi tersimpan. Prepare for verification masih memblokir dengan **missing demo video**. Formulir juga membawa temuan homepage lama meski branding disetujui; penjelasan sudah disiapkan.
+- Setelah persetujuan pemilik, callback Firefox loopback di atas dikonfirmasi terdaftar pada Authorized redirect URIs Web client 1 setelah halaman dimuat ulang pada 4 Desember 2026. Pemeriksaan konfigurasi ini tidak mengulangi login atau upload Google nyata.
 - Belum diverifikasi: endpoint revocation Google dengan token nyata, OAuth/upload Google nyata pada 1.4.5, pemilih monitor native, Windows/Linux, persetujuan restricted scope/CASA. Paket 1.4.5 belum merupakan rilis store. Lihat [bahan reviewer](GOOGLE-REVIEW.md).
 
 
