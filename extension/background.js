@@ -25,6 +25,13 @@ const control = task => {
   controls = result.catch(() => {});
   return result;
 };
+let googleControls = Promise.resolve();
+const driveControl = task => {
+  // Waiting for Google consent must not block finishing the exam.
+  const result = googleControls.then(task);
+  googleControls = result.catch(() => {});
+  return result;
+};
 async function endedSession(id) {
   const session = await recorder.session(id);
   if (session?.status !== "ended") throw new Error(t("common.endFirst"));
@@ -165,9 +172,9 @@ api.runtime.onMessage.addListener((message, sender, respond) => {
         return startExam(recorder, mediaCall, message);
       });
       case "RETRY_STORAGE": return recorder.retryStorage();
-      case "DRIVE_CHECK": return driveCheck(message);
+      case "DRIVE_CHECK": return driveControl(() => driveCheck(message));
       case "DRIVE_STATUS": return (await api.storage.local.get(DRIVE_SETTINGS))[DRIVE_SETTINGS] || { enabled: false };
-      case "DRIVE_DISCONNECT": await drive.disconnect(); return;
+      case "DRIVE_DISCONNECT": return driveControl(() => drive.revokeAccess());
       case "SCREEN_PREPARE": {
         if (message.consent !== true) throw new Error(t("media.consent"));
         const before = await recorder.current();
@@ -215,6 +222,7 @@ api.runtime.onMessage.addListener((message, sender, respond) => {
       case "HOST_CURRENT": return recorder.current();
       case "HOST_LANGUAGE": return getLanguage();
       case "HOST_TOKEN": return drive.token();
+      case "HOST_FORGET_TOKEN": await drive.disconnect(); return;
       case "HOST_DOWNLOAD": {
         if (!message.url?.startsWith(`blob:${api.runtime.getURL("").slice(0, -1)}/`) || !message.filename?.startsWith("UTS/")) throw new Error(t("background.invalidDownload"));
         return download(message.url, message.filename);

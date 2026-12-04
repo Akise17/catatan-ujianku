@@ -20,7 +20,9 @@ await writeFile(path.join(source,'background.js'),(await readFile(path.join(sour
 await writeFile(path.join(source,'native-probe.html'),'<!doctype html><title>Catatan Ujianku native smoke test</title><script type="module" src="native-probe.js"></script>');
 await writeFile(path.join(source,'native-probe.js'),`
 import { AI_NOTICE_VERSION } from './lib/ai-services.js';
-const report={checks:[],browser:await browser.runtime.getBrowserInfo(),os:await browser.runtime.getPlatformInfo(),capabilities:{constraints:navigator.mediaDevices?.getSupportedConstraints(),getDisplayMedia:!!navigator.mediaDevices?.getDisplayMedia},started_at:new Date().toISOString()};
+import { oauthRedirect } from './lib/drive.js';
+import { CONFIG } from './config.js';
+const report={checks:[],browser:await browser.runtime.getBrowserInfo(),os:await browser.runtime.getPlatformInfo(),oauth_redirect:oauthRedirect(browser,'firefox',CONFIG),capabilities:{constraints:navigator.mediaDevices?.getSupportedConstraints(),getDisplayMedia:!!navigator.mediaDevices?.getDisplayMedia},started_at:new Date().toISOString()};
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const check=(name,ok)=>{report.checks.push({name,pass:!!ok});if(!ok)throw Error(name);};
 const send=async(type,data={})=>{const r=await browser.runtime.sendMessage({type,...data});if(!r?.ok)throw Error(r?.error||type+' failed');return r.value;};

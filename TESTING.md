@@ -1,5 +1,16 @@
 # Hasil verifikasi
 
+## OAuth dan paket 1.4.5 — 4 Desember 2026
+
+- `npm test`: **114 lulus**, termasuk revocation POST, kegagalan jaringan/HTTP, token segera dibuang, log/antrean dipertahankan, larangan popup mengakses perintah token host, serta koneksi Google yang tertunda tidak menahan akhir ujian.
+- `npm run check` dan `git diff --check`: lulus.
+- Chrome headless macOS, profil terisolasi: **14 pemeriksaan lulus**. IndexedDB/MediaRecorder serta unduhan JSON/CSV/WebM nyata; sumber video canvas dan pemilih layar disimulasikan; API Drive dimock. Tidak ada akun Google yang dihubungkan.
+- Firefox native headless macOS: **9 pemeriksaan lulus**, meliputi perpindahan tab, URL bersih, heartbeat, akhir sesi dan unduhan JSON/CSV nyata. Peluncuran debugger pertama ditolak; pengulangan berhasil. Callback dari API browser: `http://127.0.0.1/mozoauth2/8bfa639658ca0678db73868dd0ef535d5785abf6`.
+- Paket Chrome ZIP, Firefox XPI/ZIP dan reviewer source dibangun ulang; **29 file executable** source reviewer identik byte per byte. Tautan Privacy pada paket memakai domain resmi.
+- Google Cloud: branding verified; full Drive, kategori Drive productivity, justifikasi tersimpan. Prepare for verification masih memblokir dengan **missing demo video**. Formulir juga membawa temuan homepage lama meski branding disetujui; penjelasan sudah disiapkan.
+- Belum diverifikasi: endpoint revocation Google dengan token nyata, OAuth/upload Google nyata pada 1.4.5, pemilih monitor native, Windows/Linux, persetujuan restricted scope/CASA. Paket 1.4.5 belum merupakan rilis store. Lihat [bahan reviewer](GOOGLE-REVIEW.md).
+
+
 ## Domain resmi dan Chrome Web Store — 3 Desember 2026
 
 Website resmi berpindah ke **https://catatan-ujianku.jagaiot.com/**. Perubahan `docs/CNAME` milik pengguna diambil dari `main` melalui fast-forward ke `a795ab1`, lalu dokumentasi, canonical URL seluruh halaman EN/ID, tautan Privacy pada source popup, dan tombol instalasi diperbarui. README kini mengutamakan [Chrome Web Store](https://chromewebstore.google.com/detail/ichapodaekaabhehfbiddldjnikiddbk); Developer mode/Load unpacked tetap dijelaskan di DEVELOPMENT.md.

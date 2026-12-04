@@ -1,10 +1,10 @@
-# Drive opsional dan rekaman dari popup — 1.4.4
+# Drive opsional dan rekaman dari popup — 1.4.5
 
 Seluruh pengaturan pengguna ada di popup toolbar. URL folder Drive dan **Cek koneksi** berada di atas Nama lengkap; checkbox rekaman di bawah URL. Tidak ada halaman setting/tab perekam. Semua ekspor/akhir sesi bebas kode. Lihat [README](README.md) untuk instalasi dan alur lengkap.
 
 ## Google Drive
 
-Biarkan URL kosong untuk lokal. Mengisi link dan menekan **Cek koneksi** menyatakan persetujuan mengirim identitas, log tab/fokus/request AI, dan video yang dipilih ke folder itu setelah selesai. Google dapat menampilkan dialog login/OAuth resmi. Popup dapat tertutup saat dialog muncul; proses koneksi dijalankan background dan hasil tersimpan untuk dilihat saat popup dibuka lagi. Jika pemeriksaan gagal, folder sebelumnya tidak diganti; periksa status/tujuan aktif. Kosongkan lalu Cek koneksi untuk menonaktifkan tujuan; token lokal dapat dihapus lewat **Informasi koneksi Google → Putuskan Google**.
+Biarkan URL kosong untuk lokal. Mengisi link dan menekan **Cek koneksi** menyatakan persetujuan mengirim identitas, log tab/fokus/request AI, dan video yang dipilih ke folder itu setelah selesai. Google dapat menampilkan dialog login/OAuth resmi. Popup dapat tertutup saat dialog muncul; proses koneksi dijalankan background dan hasil tersimpan untuk dilihat saat popup dibuka lagi. Jika pemeriksaan gagal, folder sebelumnya tidak diganti; periksa status/tujuan aktif. Kosongkan lalu Cek koneksi untuk menonaktifkan tujuan; gunakan **Informasi koneksi Google → Putuskan Google** untuk menghapus token lokal dan meminta pencabutan izin ke Google.
 
 Extension memeriksa folder benar, tidak di-trash, dan `capabilities.canAddChildren`. Akun Viewer ditolak. Folder tidak perlu publik dan tab Drive tidak perlu terbuka. Folder peserta mewarisi akses induk; pembagian subfolder tidak otomatis membatasi akses Editor folder bersama. Link folder bukan credentials dan tidak memungkinkan upload anonim.
 
@@ -37,7 +37,9 @@ Referensi: [Membuat folder dan menetapkan parents](https://developers.google.com
 
 Paste link arbitrary folder memakai scope **https://www.googleapis.com/auth/drive**. Scope luas/restricted ini diperlukan untuk alur yang ada; implementasi tidak memindai seluruh Drive. Alternatif `drive.file` memerlukan alur otorisasi folder seperti Picker dan belum diimplementasikan. Distribusi publik membutuhkan penilaian/verifikasi OAuth sesuai Google; lisensi open source tidak menggantikan verifikasi/persetujuan tersebut.
 
-Token hanya di storage.session, tidak diekspor, hilang setelah restart dan dapat kedaluwarsa. Tidak ada refresh token. Cek koneksi kembali untuk autentikasi ulang. Putuskan Google menghapus token lokal; pencabutan penuh melalui pengaturan aplikasi pihak ketiga Google. Firefox meminta izin transmisi data opsional melalui UI bawaan browser dan memeriksanya sebelum request Drive. Menolak/cabut izin tidak menghentikan log lokal.
+Untuk Firefox, callback `http://127.0.0.1/mozoauth2/...` adalah loopback khusus yang ditangkap API identity Firefox sebelum respons dimuat. Tidak perlu server localhost atau program pendamping. ID add-on tetap membuat URI ini stabil. [Dokumentasi Mozilla](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/identity#getting_the_redirect_url).
+
+Token hanya di storage.session, tidak diekspor, hilang setelah restart dan dapat kedaluwarsa. Tidak ada refresh token. Cek koneksi kembali untuk autentikasi ulang. Putuskan Google menghapus token lokal lalu meminta pencabutan izin ke Google. Jika koneksi gagal atau token sudah tidak tersedia, popup mengarahkan ke Kelola akses Google untuk pencabutan manual. Log, video dan antrean tidak dihapus. Firefox meminta izin transmisi data opsional melalui UI bawaan browser dan memeriksanya sebelum request Drive. Menolak/cabut izin tidak menghentikan log lokal.
 
 Upload baru dimulai setelah sesi selesai. Task, ID file, offset resumable, dan error disimpan di IndexedDB. Host latar memprosesnya walau popup ditutup. Resumable URL hanya lokal, tidak diekspor. File berstatus terkirim hanya setelah konfirmasi Google; retry memeriksa ID dan offset server. Kegagalan menunggu Cek koneksi/kirim ulang, bukan loop login atau retry tanpa batas. Data lokal tidak dihapus.
 
@@ -45,7 +47,7 @@ Upload baru dimulai setelah sesi selesai. Task, ID file, offset resumable, dan e
 
 Error ini berarti nilai redirect_uri permintaan tidak cocok persis dengan salah satu **Authorized redirect URIs pada OAuth client yang sama dengan Client ID di .env**. Ini bukan masalah akses Editor folder Drive. Halaman error Google sering tidak mengembalikan detail ke extension; setelah ditutup, popup akan menunjukkan URI yang dipakai untuk diperiksa.
 
-1. Pastikan popup menampilkan versi **1.4.4**. Build dan Reload instalasi yang benar bila masih versi lama.
+1. Pastikan popup menampilkan versi **1.4.5**. Build dan Reload instalasi yang benar bila masih versi lama.
 2. Di popup buka **Informasi koneksi Google → Salin redirect URI**. URI berasal dari instalasi yang sedang dipakai; jangan menebak atau menyalin milik folder/CRX lain.
 3. Buka Google Cloud → Google Auth Platform → Clients → pilih OAuth client **Web application** yang sesuai .env.
 4. Pada **Authorized redirect URIs**, klik Add URI dan tempel URI dari popup persis, termasuk https, hostname, path, dan `/` terakhir. Jangan menaruh callback pada **Authorized JavaScript origins**. Simpan dengan Save. URI OAuth Playground tidak menggantikan URI callback extension; pertahankan URI lain jika masih diperlukan aplikasi lain.

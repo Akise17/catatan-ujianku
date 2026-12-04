@@ -53,6 +53,8 @@ Semua pengaturan ada di popup yang terbuka saat kamu menekan ikon extension.
 
 Sesi baru tidak menimpa sesi sebelumnya, meskipun identitas dan kode ujiannya sama.
 
+Jika memakai Drive, Google meminta akses Drive penuh untuk alur link folder ini. Orang yang memiliki akses ke folder tujuan dapat melihat file yang dikirim. Untuk mencabut izin, buka **Informasi koneksi Google → Putuskan Google**. Jika pencabutan belum terkonfirmasi, gunakan tautan **Kelola akses Google**. Log dan file yang sudah tersimpan tetap ada.
+
 ## Selesai dan simpan hasilnya
 
 Buka lagi popup extension, lalu tekan tombol selesai.

@@ -68,6 +68,43 @@ test("cek akses folder memakai canAddChildren, menolak viewer/file/trash, tanpa 
   assert.throws(() => parseFolderLink("https://drive.google.com/file/d/file123/view"));
 });
 
+test("Disconnect mencabut izin Google dengan POST; token segera dibuang, log/antrean tetap utuh", async () => {
+  const api = fakeChrome(); await token(api);
+  await api.storage.local.set({ "saved-log": { events: ["session_started"] }, "pending-upload": { file_id: "kept" } });
+  const before = clone(await api.storage.local.get(null));
+  let calls = 0;
+  const drive = new DriveClient(api, CONFIG, "chrome", { fetcher: async (url, init) => {
+    calls++;
+    assert.equal(url, "https://oauth2.googleapis.com/revoke");
+    assert.doesNotMatch(url, /TEST-SECRET/);
+    assert.equal(init.method, "POST");
+    assert.equal(new URLSearchParams(init.body).get("token"), "TEST-SECRET");
+    assert.equal(init.headers.Authorization, undefined);
+    assert.equal(init.credentials, "omit"); assert.equal(init.redirect, "error");
+    await assert.rejects(drive.token(), /Hubungkan kembali/);
+    return new Response(null, { status: 200 });
+  } });
+  assert.deepEqual(await Promise.all([drive.revokeAccess(), drive.revokeAccess()]), [{ revoked: true }, { revoked: true }]);
+  assert.equal(calls, 1);
+  assert.deepEqual(await api.storage.local.get(null), before);
+  assert.equal((await api.storage.session.get("uts:drive-token"))["uts:drive-token"], undefined);
+});
+
+test("revocation offline/HTTP error/no token tidak mengaku berhasil dan tetap menghentikan akses lokal", async () => {
+  for (const fetcher of [async () => { throw Error("PRIVATE_SENTINEL TEST-SECRET"); }, async () => response({}, 400), async () => response({}, 503)]) {
+    const api = fakeChrome(); await token(api);
+    const drive = new DriveClient(api, CONFIG, "chrome", { fetcher });
+    const result = await drive.revokeAccess();
+    assert.deepEqual(result, { revoked: false });
+    assert.doesNotMatch(JSON.stringify(result), /PRIVATE_SENTINEL|TEST-SECRET/);
+    await assert.rejects(drive.token(), /Hubungkan kembali/);
+  }
+  const api = fakeChrome(); let calls = 0;
+  const drive = new DriveClient(api, CONFIG, "chrome", { fetcher: async () => { calls++; } });
+  assert.deepEqual(await drive.revokeAccess(), { revoked: false });
+  assert.equal(calls, 0);
+});
+
 test("resumable upload: gagal di tengah, posisi disimpan, restart manager melanjutkan tanpa file duplikat", async () => {
   const api = fakeChrome(); await token(api);
   const blob = new Blob([new Uint8Array(UPLOAD_CHUNK + 100)], { type: "video/webm" });

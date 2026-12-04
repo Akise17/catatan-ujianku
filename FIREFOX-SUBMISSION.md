@@ -10,7 +10,7 @@ Paket Mozilla Add-ons (AMO) memakai **Firefox XPI**, bukan ZIP Chrome/CRX. Penan
 npm run build:firefox
 ```
 
-Hasil versi 1.4.4: `dist/catatan-ujianku-firefox-1.4.4-unsigned.xpi`. Builder membaca `.env` untuk konfigurasi OAuth publik. File `.env`, client secret dan kunci privat tidak masuk paket. XPI ini belum ditandatangani Mozilla.
+Paket terbaru yang disiapkan: **1.4.5**, `dist/catatan-ujianku-firefox-1.4.5-unsigned.xpi`. Paket ini belum diajukan sebagai versi baru pada AMO. Builder membaca `.env` untuk konfigurasi OAuth publik. File `.env`, client secret dan kunci privat tidak masuk paket. XPI ini belum ditandatangani Mozilla.
 
 Untuk arsip source reviewer:
 
@@ -18,7 +18,7 @@ Untuk arsip source reviewer:
 npm run build:firefox:source
 ```
 
-Hasilnya `dist/catatan-ujianku-firefox-1.4.4-reviewer-source.zip`. Di dalamnya ada source asli, `BUILD-FOR-REVIEW.md`, skrip `reviewer-build.mjs`, dan identifier/redirect OAuth publik yang sudah ada di XPI. Builder memverifikasi **29 file extension identik byte per byte** setelah source dibangun ulang. Tidak menyertakan `.env`, token, profil browser, log atau rekaman ujian. Pada formulir source AMO pilih **Yes**, karena build memproses konfigurasi dan manifest, lalu unggah arsip ini.
+Hasilnya `dist/catatan-ujianku-firefox-1.4.5-reviewer-source.zip`. Di dalamnya ada source asli, `BUILD-FOR-REVIEW.md`, skrip `reviewer-build.mjs`, dan identifier/redirect OAuth publik yang sudah ada di XPI. Builder memverifikasi **29 file extension identik byte per byte** setelah source dibangun ulang. Tidak menyertakan `.env`, token, profil browser, log atau rekaman ujian. Pada formulir source AMO pilih **Yes**, karena build memproses konfigurasi dan manifest, lalu unggah arsip ini.
 
 Buka [Developer Hub](https://addons.mozilla.org/developers/), pilih **Submit a New Add-on → On this site**, lalu unggah XPI. Pilih **Firefox desktop**, tanpa Android. Target Windows, macOS dan Linux memakai paket sama, Firefox 140+.
 

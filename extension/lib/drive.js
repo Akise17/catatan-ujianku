@@ -47,6 +47,7 @@ export class DriveClient {
     return value.access_token;
   }
   async connect({ requestConsent = true } = {}) {
+    if (this.revoking) await this.revoking;
     const clientId = this.config.drive?.[this.family]?.clientId?.trim();
     if (!clientId || !clientId.endsWith(".apps.googleusercontent.com")) throw new Error(t("drive.clientMissing"));
     if (requestConsent && this.family === "firefox" && !await this.api.permissions.request({ data_collection: DRIVE_DATA })) throw new Error(t("drive.denied"));
@@ -68,6 +69,28 @@ export class DriveClient {
     await this.api.storage.session.set({ [TOKEN_KEY]: { access_token: token, expires_at: this.now() + expires * 1000 } });
   }
   async disconnect() { await this.api.storage.session.remove(TOKEN_KEY); }
+  revokeAccess() {
+    // Remove the local token first: queued uploads must stop even when Google
+    // cannot be reached. Never put a bearer token in a URL or an error message.
+    this.revoking ||= (async () => {
+      const value = (await this.api.storage.session.get(TOKEN_KEY))[TOKEN_KEY];
+      await this.disconnect();
+      if (!value?.access_token) return { revoked: false };
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 20000);
+      try {
+        const response = await this.fetcher("https://oauth2.googleapis.com/revoke", {
+          method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({ token: value.access_token }).toString(),
+          signal: controller.signal, redirect: "error", credentials: "omit", cache: "no-store"
+        });
+        return { revoked: response.status === 200 };
+      } catch {
+        return { revoked: false };
+      } finally { clearTimeout(timer); }
+    })().finally(() => { this.revoking = null; });
+    return this.revoking;
+  }
   async request(url, init = {}) {
     if (this.family === "firefox" && !await this.api.permissions.contains({ data_collection: DRIVE_DATA })) throw new Error(t("drive.firefoxRevoked"));
     const token = await this.token();

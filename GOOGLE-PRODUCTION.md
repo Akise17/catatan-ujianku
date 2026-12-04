@@ -1,5 +1,7 @@
 # Website dan kesiapan Google OAuth Production
 
+**Pembaruan 4 Desember 2026:** Branding sudah verified dan dipublikasikan. Full Drive scope, kategori Drive productivity, dan justifikasi sudah disimpan di Data Access. Restricted scope belum approved; video demo asli belum tersedia dan pengajuan akhir belum selesai. Source/paket 1.4.5 memperjelas disclosure dan menambahkan revocation. Bahan review, data flow, serta naskah video tersedia di [GOOGLE-REVIEW.md](GOOGLE-REVIEW.md).
+
 Website resmi Catatan Ujianku sekarang **https://catatan-ujianku.jagaiot.com/**. Source statis ada di `docs/`, dengan bahasa EN sebagai default dan ID di `docs/id/`. Hosting tetap menggunakan GitHub Pages; tidak memerlukan server atau backend.
 
 Chrome sudah tersedia di [Chrome Web Store](https://chromewebstore.google.com/detail/ichapodaekaabhehfbiddldjnikiddbk). Publikasi extension, verifikasi branding Google, dan persetujuan scope Drive adalah proses yang terpisah.
@@ -85,11 +87,13 @@ Status Production, branding dan persetujuan restricted scope berbeda. Google dap
 - [x] Source GitHub Pages menyimpan hostname baru dalam `docs/CNAME`.
 - [x] Chrome tersedia melalui link Chrome Web Store resmi.
 - [x] Halaman EN/ID menyediakan disclosure, tautan privasi dan kontak bantuan.
-- [ ] Periksa/verifikasi Domain Property `jagaiot.com` dengan akun Owner project yang sesuai.
-- [ ] Perbarui Branding Google dan URL pada kedua listing store dengan domain resmi.
-- [ ] Konfigurasikan OAuth client, callback persis dari instalasi yang didistribusikan, Drive API dan scope yang benar. Website tidak mengubah Client ID/redirect.
-- [ ] Siapkan demo reviewer dengan identitas dummy: consent, mode lokal, OAuth, folder writable, mulai/akhir, upload, pencabutan token dan penghapusan data.
-- [ ] Uji OAuth/upload pada build dan akun yang diajukan; pengujian terdahulu tidak membuktikan seluruh browser/OS sudah teruji. Lihat [TESTING.md](TESTING.md).
-- [ ] Ajukan verifikasi brand/scope dan periksa hasil Google; jangan menyamakan rilis Store dengan persetujuan OAuth.
+- [x] Branding domain resmi disetujui dan dipublikasikan; tidak perlu mengulang verifikasi domain untuk branding yang sama. Metode DNS tidak diperiksa ulang dalam audit 4 Desember.
+- [x] Drive API aktif, Client ID konfigurasi build sesuai, callback Chrome Store terdaftar, full Drive dan justifikasi disimpan di Data Access.
+- [x] Bahan review, data flow, naskah video dan penjelasan keamanan disiapkan; source/paket 1.4.5 memperbarui Privacy dan revocation. **114 tes otomatis**, **14 pemeriksaan Chrome**, **9 pemeriksaan Firefox native** lulus; Drive dimock pada tes browser.
+- [ ] Simpan callback Firefox yang telah diperoleh dari API native, setelah persetujuan perubahan Authorized redirect URIs oleh pemilik.
+- [ ] Rekam video OAuth/upload Google asli dengan identitas dummy dan masukkan link YouTube pada Data Access. Prepare for verification menampilkan **missing demo video**; jangan mengisi video pengganti yang tidak menunjukkan OAuth sebenarnya.
+- [ ] Uji OAuth/upload/revocation nyata pada build dan akun yang diajukan. Windows/Linux dan pemilih layar native belum diverifikasi oleh tes macOS tersebut. Lihat [TESTING.md](TESTING.md).
+- [ ] Distribusikan pembaruan paket 1.4.5 melalui proses review store; membangun paket lokal tidak memperbarui instalasi Store secara otomatis.
+- [ ] Kirim pengajuan restricted scope setelah lengkap, tanggapi reviewer, dan selesaikan assessment bila diwajibkan. Persetujuan scope bukan kelanjutan otomatis dari branding yang sudah disetujui.
 
 Referensi tambahan: [OAuth branding](https://support.google.com/cloud/answer/15549049), [OAuth policies](https://developers.google.com/identity/protocols/oauth2/policies), [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), [Chrome Web Store policies](https://developer.chrome.com/docs/webstore/program-policies/policies).

@@ -7,6 +7,54 @@ import { CONFIG } from "../extension/config.js";
 import { HEARTBEAT } from "../extension/lib/recorder.js";
 import { AI_NOTICE_VERSION, NETWORK_ORIGINS } from "../extension/lib/ai-services.js";
 
+test("Disconnect popup mencabut Google tanpa menghentikan sesi; token host hanya boleh diminta offscreen", async () => {
+  const chrome = fakeChrome(); globalThis.chrome = chrome;
+  const originalFetch = globalThis.fetch; let revocations = 0;
+  globalThis.fetch = async (url, init) => {
+    assert.equal(url, "https://oauth2.googleapis.com/revoke");
+    assert.equal(init.method, "POST"); revocations++;
+    return new Response(null, { status: 200 });
+  };
+  try {
+    await import("../extension/background.js?revoke-access");
+    const request = message => new Promise(resolve => chrome.runtime.onMessage.listeners[0](message, { id: chrome.runtime.id, url: chrome.runtime.getURL("popup.html") }, resolve));
+    const started = await request({ type: "START", identity, consent: true, networkNoticeVersion: AI_NOTICE_VERSION });
+    assert.equal(started.ok, true);
+    await chrome.storage.session.set({ "uts:drive-token": { access_token: "DUMMY-REVOCATION", expires_at: Date.now() + 3600000 } });
+    assert.equal((await request({ type: "HOST_FORGET_TOKEN" })).ok, false);
+    assert.deepEqual(await request({ type: "DRIVE_DISCONNECT" }), { ok: true, value: { revoked: true } });
+    assert.equal(revocations, 1);
+    assert.equal((await request({ type: "STATUS" })).value.sessions[0].status, "recording");
+    assert.equal((await chrome.storage.session.get("uts:drive-token"))["uts:drive-token"], undefined);
+  } finally { globalThis.fetch = originalFetch; delete globalThis.chrome; }
+});
+
+test("menunggu koneksi Google tidak menahan tombol selesai ujian", async () => {
+  const chrome = fakeChrome(); globalThis.chrome = chrome;
+  let release;
+  try {
+    await import("../extension/background.js?drive-does-not-block-exam");
+    const request = message => new Promise(resolve => chrome.runtime.onMessage.listeners[0](message, { id: chrome.runtime.id, url: chrome.runtime.getURL("popup.html") }, resolve));
+    assert.equal((await request({ type: "START", identity, consent: true, networkNoticeVersion: AI_NOTICE_VERSION })).ok, true);
+    const get = chrome.storage.session.get.bind(chrome.storage.session);
+    let entered;
+    const tokenRequested = new Promise(resolve => { entered = resolve; });
+    chrome.storage.session.get = async key => {
+      if (key === "uts:drive-token") { await new Promise(resolve => { release = resolve; entered(); }); chrome.storage.session.get = get; }
+      return get(key);
+    };
+    const connecting = request({ type: "DRIVE_CHECK", link: "https://drive.google.com/drive/folders/dummy-folder", consent: true });
+    await Promise.race([tokenRequested, connecting.then(result => { throw Error("Connection ended before token lookup: " + JSON.stringify(result)); })]);
+    assert.equal(typeof release, "function");
+    let timer;
+    try {
+      const ended = await Promise.race([request({ type: "FINISH" }), new Promise((_, reject) => { timer = setTimeout(() => reject(Error("Finish blocked by Google")), 500); })]);
+      assert.equal(ended.ok, true); assert.equal(chrome.downloadMap.size, 2);
+    } finally { clearTimeout(timer); release(); }
+    await connecting;
+  } finally { release?.(); delete globalThis.chrome; }
+});
+
 test("listener MV3: pesan popup, tab aktif, navigasi teredaksi, fokus, alarm, selesai dan download", async () => {
   const chrome = fakeChrome();
   globalThis.chrome = chrome;

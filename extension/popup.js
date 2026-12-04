@@ -47,7 +47,10 @@ $("drive-form").addEventListener("submit", event => {
     message(link ? t("ui.connected") : t("ui.driveDisabled"));
   });
 });
-$("disconnect-google").addEventListener("click", () => action(async () => { await send("DRIVE_DISCONNECT"); message(t("ui.disconnected")); }));
+$("disconnect-google").addEventListener("click", () => action(async () => {
+  const result = await send("DRIVE_DISCONNECT");
+  message(t(result?.revoked ? "ui.disconnected" : "ui.revokeUnconfirmed"), !result?.revoked);
+}));
 $("copy-redirect").addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText($("oauth-redirect").value);
