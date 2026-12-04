@@ -2,7 +2,7 @@
 
 Panduan ini untuk pengajar/pengelola yang menyiapkan paket dan pengembang yang mengubah source. Untuk pemasangan dan penggunaan sehari-hari, mulai dari [README](README.md).
 
-Website resmi: <https://catatan-ujianku.jagaiot.com/>. Untuk penggunaan biasa, [pasang dari Chrome Web Store](https://chromewebstore.google.com/detail/ichapodaekaabhehfbiddldjnikiddbk).
+Website resmi: <https://catatan-ujianku.jagaiot.com/>. Untuk penggunaan biasa, pasang dari [Chrome Web Store](https://chromewebstore.google.com/detail/ichapodaekaabhehfbiddldjnikiddbk) atau [Mozilla Add-ons](https://addons.mozilla.org/en-US/firefox/addon/catatan-ujianku/). Pemasangan manual di bawah ditujukan untuk pengembangan atau paket khusus.
 
 ## Memasang manual di Chrome
 

@@ -8,7 +8,7 @@ Catat sesi ujian, simpan hasilnya, lalu kumpulkan bersama notebook Google Colab.
 
 Catatan tetap tersimpan di perangkat. Google Drive dan rekaman layar bersifat **opsional**.
 
-[Pasang di Chrome](https://chromewebstore.google.com/detail/ichapodaekaabhehfbiddldjnikiddbk) · [Website](https://catatan-ujianku.jagaiot.com/) · [Privasi](https://catatan-ujianku.jagaiot.com/id/privacy.html) · [Bantuan](https://catatan-ujianku.jagaiot.com/id/support.html)
+[Pasang di Chrome](https://chromewebstore.google.com/detail/ichapodaekaabhehfbiddldjnikiddbk) · [Pasang di Firefox](https://addons.mozilla.org/en-US/firefox/addon/catatan-ujianku/) · [Website](https://catatan-ujianku.jagaiot.com/) · [Privasi](https://catatan-ujianku.jagaiot.com/id/privacy.html) · [Bantuan](https://catatan-ujianku.jagaiot.com/id/support.html)
 
 ## Apa saja yang bisa dicatat?
 
@@ -34,9 +34,13 @@ Untuk pengembangan atau paket manual dari pengajar, gunakan [panduan Developer m
 
 ### Firefox
 
-Buka `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on**, lalu pilih `manifest.json` dari paket **khusus Firefox**.
+Catatan Ujianku sudah tersedia di **Mozilla Add-ons**.
 
-Pemasangan sementara perlu diulang setelah Firefox ditutup. Baca [panduan Firefox](FIREFOX.md) untuk menyiapkan paket dan pilihan pemasangannya.
+1. Buka [Catatan Ujianku di Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/catatan-ujianku/).
+2. Klik **Tambahkan ke Firefox / Add to Firefox**, lalu konfirmasi pemasangan.
+3. Pin **Catatan Ujianku** ke toolbar, lalu buka popup untuk mulai.
+
+Pemasangan dari Add-ons tetap tersedia setelah Firefox ditutup. Rilis publik yang diperiksa pada 4 Desember 2026 adalah **1.4.4**, dengan label **Experimental**. Source/paket pengembangan **1.4.5** disiapkan terpisah. Untuk pemasangan sementara dan pengembangan, lihat [panduan Firefox](FIREFOX.md).
 
 Untuk paket CRX, lihat [cara memasang CRX](DEVELOPMENT.md#paket-crx). Hasil pengujian per browser/OS dapat dilihat di [catatan pengujian](TESTING.md).
 

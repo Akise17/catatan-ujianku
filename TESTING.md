@@ -1,5 +1,13 @@
 # Hasil verifikasi
 
+## Rilis publik Firefox — 4 Desember 2026
+
+[Listing Mozilla Add-ons](https://addons.mozilla.org/en-US/firefox/addon/catatan-ujianku/) tersedia untuk umum. Pemeriksaan tanpa akun melalui [API publik resmi Mozilla](https://addons.mozilla.org/api/v5/addons/addon/catatan-ujianku/) mengonfirmasi `is_disabled: false`, `is_experimental: true`, current version **1.4.4**, minimum Firefox **140.0**, dan file berstatus **public**. Halaman HTML dari pemeriksaan HTTP otomatis menampilkan Client Challenge, sehingga status diverifikasi melalui API tersebut.
+
+README, panduan Firefox, status pengajuan, dokumentasi pengelola/reviewer, serta tombol instalasi dan footer website EN/ID diperbarui ke listing resmi. Source/build **1.4.5** tetap dibedakan dari rilis publik **1.4.4**. Riwayat review/pengujian bertanggal di bawah dipertahankan. Perubahan ini hanya dokumentasi dan tautan; tidak mengulang tes runtime, instalasi Store atau OAuth Google.
+
+Parser HTML memeriksa **10 halaman** dan **172 tautan/aset/anchor lokal**, canonical URL, bahasa EN/ID, link Add-ons pada seluruh footer, dan tombol instalasi Firefox pada kedua homepage. Tautan file relatif pada dokumen pemasangan yang diperbarui serta `git diff --check` lulus.
+
 ## OAuth dan paket 1.4.5 — 4 Desember 2026
 
 - `npm test`: **114 lulus**, termasuk revocation POST, kegagalan jaringan/HTTP, token segera dibuang, log/antrean dipertahankan, larangan popup mengakses perintah token host, serta koneksi Google yang tertunda tidak menahan akhir ujian.

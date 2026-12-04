@@ -69,6 +69,7 @@ Jangan mengisi sertifikasi/Letter of Validation atau persetujuan assessor yang b
 - Deletion: https://catatan-ujianku.jagaiot.com/data-deletion.html
 - Source dan penjelasan fitur: https://github.com/Akise17/catatan-ujianku
 - Chrome Store: https://chromewebstore.google.com/detail/ichapodaekaabhehfbiddldjnikiddbk
+- Firefox Add-ons: https://addons.mozilla.org/en-US/firefox/addon/catatan-ujianku/ — rilis publik 1.4.4 saat diperiksa 4 Desember 2026; source/build 1.4.5 merupakan pembaruan terpisah.
 
 ## Batas verifikasi saat menyiapkan bahan
 

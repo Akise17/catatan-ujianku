@@ -4,7 +4,7 @@
 
 Website resmi Catatan Ujianku sekarang **https://catatan-ujianku.jagaiot.com/**. Source statis ada di `docs/`, dengan bahasa EN sebagai default dan ID di `docs/id/`. Hosting tetap menggunakan GitHub Pages; tidak memerlukan server atau backend.
 
-Chrome sudah tersedia di [Chrome Web Store](https://chromewebstore.google.com/detail/ichapodaekaabhehfbiddldjnikiddbk). Publikasi extension, verifikasi branding Google, dan persetujuan scope Drive adalah proses yang terpisah.
+Chrome sudah tersedia di [Chrome Web Store](https://chromewebstore.google.com/detail/ichapodaekaabhehfbiddldjnikiddbk), dan Firefox 1.4.4 sudah tersedia di [Mozilla Add-ons](https://addons.mozilla.org/en-US/firefox/addon/catatan-ujianku/) saat diperiksa 4 Desember 2026. Publikasi extension, verifikasi branding Google, dan persetujuan scope Drive adalah proses yang terpisah.
 
 ## Alamat resmi
 

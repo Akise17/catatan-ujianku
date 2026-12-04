@@ -2,7 +2,9 @@
 
 Paket Mozilla Add-ons (AMO) memakai **Firefox XPI**, bukan ZIP Chrome/CRX. Penandatanganan Mozilla terpisah dari verifikasi Google OAuth.
 
-**Status 1 Desember 2026:** versi **1.4.4 sudah diajukan** sebagai listed desktop/experimental. Mozilla menampilkan **Version Submitted**. Source reviewer juga diunggah. Ini belum merupakan persetujuan atau bukti sudah tersedia untuk umum. Pantau [listing developer](https://addons.mozilla.org/en-US/developers/addon/catatan-ujianku/edit) atau [versi 1.4.4](https://addons.mozilla.org/en-US/developers/addon/catatan-ujianku/versions/6790869).
+**Status 4 Desember 2026:** versi **1.4.4 sudah tersedia untuk umum** di [Mozilla Add-ons](https://addons.mozilla.org/en-US/firefox/addon/catatan-ujianku/), dengan label **Experimental**. API publik Mozilla mengembalikan file berstatus `public`, minimum Firefox 140.0, dan add-on tidak dinonaktifkan. Pengguna dapat memasang dari listing tersebut tanpa Load Temporary Add-on.
+
+Riwayat: versi 1.4.4 diajukan bersama source reviewer pada 1 Desember 2026. Untuk pembaruan selanjutnya gunakan [listing developer](https://addons.mozilla.org/en-US/developers/addon/catatan-ujianku/edit); pengajuan versi baru tidak memerlukan pembuatan add-on baru.
 
 ## Paket siap unggah
 
@@ -20,13 +22,14 @@ npm run build:firefox:source
 
 Hasilnya `dist/catatan-ujianku-firefox-1.4.5-reviewer-source.zip`. Di dalamnya ada source asli, `BUILD-FOR-REVIEW.md`, skrip `reviewer-build.mjs`, dan identifier/redirect OAuth publik yang sudah ada di XPI. Builder memverifikasi **29 file extension identik byte per byte** setelah source dibangun ulang. Tidak menyertakan `.env`, token, profil browser, log atau rekaman ujian. Pada formulir source AMO pilih **Yes**, karena build memproses konfigurasi dan manifest, lalu unggah arsip ini.
 
-Buka [Developer Hub](https://addons.mozilla.org/developers/), pilih **Submit a New Add-on → On this site**, lalu unggah XPI. Pilih **Firefox desktop**, tanpa Android. Target Windows, macOS dan Linux memakai paket sama, Firefox 140+.
+Buka [halaman versi add-on yang sudah ada](https://addons.mozilla.org/en-US/developers/addon/catatan-ujianku/versions), pilih pengajuan versi baru, lalu unggah XPI dan source reviewer. Pilih **Firefox desktop**, tanpa Android. Target Windows, macOS dan Linux memakai paket sama, Firefox 140+.
 
 Validasi 1 Desember 2026, baik `web-ext lint` 10 maupun validator upload AMO: **0 error, 1 warning**. Warning menyangkut consent pada Android 140; Android tidak dipilih sebagai target. Ikon manifest memakai PNG berukuran sebenarnya: 16, 32, 48 dan 128 piksel. Nama tetap **Catatan Ujianku**.
 
 ## Informasi listing
 
 - Nama: **Catatan Ujianku**; kategori: **Tabs**; lisensi: **MIT**.
+- Listing publik: <https://addons.mozilla.org/en-US/firefox/addon/catatan-ujianku/> — versi 1.4.4 saat diperiksa 4 Desember 2026.
 - Email bantuan: **ahmad.fauzan1603@gmail.com**.
 - Bantuan: <https://catatan-ujianku.jagaiot.com/support.html>.
 - Privasi: <https://catatan-ujianku.jagaiot.com/privacy.html>.
@@ -42,7 +45,9 @@ Deskripsi menjelaskan persetujuan sebelum mulai; tab aktif berbeda dari request 
 
 Isi Privacy Policy dengan kebijakan pada website. Required data collection adalah `none`; empat jenis data opsional diminta ketika memilih Drive. Jangan menyatakan bahwa extension tidak memproses data sama sekali.
 
-## Notes to Reviewer (English)
+## Riwayat Notes to Reviewer 1.4.4 (English)
+
+Catatan berikut merupakan materi pengajuan awal. Untuk paket 1.4.5, sesuaikan catatan dengan perubahan dan [hasil pengujian terbaru](TESTING.md).
 
 ```text
 Initial experimental Firefox desktop release 1.4.4. Local logging/export needs no Catatan Ujianku account, backend or payment.

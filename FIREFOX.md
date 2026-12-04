@@ -1,22 +1,30 @@
 # Catatan Ujianku untuk Firefox
 
-Versi **1.4.4** memakai popup toolbar yang sama dengan Chrome: URL Drive opsional, Cek koneksi, checkbox rekaman, identitas, mulai/selesai, dan ekspor. Drive aktif mengirim file tanpa unduhan otomatis; tanpa Drive, file diunduh saat selesai. Unduh manual tetap tersedia. Tidak ada tab setting dan tidak ada kode dosen. Source berlisensi MIT. Lihat [README](README.md) dan [Drive/video](DRIVE-RECORDING.md).
+Catatan Ujianku sudah tersedia di [Mozilla Add-ons](https://addons.mozilla.org/en-US/firefox/addon/catatan-ujianku/). Gunakan popup toolbar untuk URL Drive opsional, Cek koneksi, pilihan rekaman, identitas, mulai/selesai, dan ekspor. Drive aktif mengirim file tanpa unduhan otomatis; tanpa Drive, file diunduh saat selesai. Unduh manual tetap tersedia. Tidak ada tab setting dan tidak ada kode dosen. Lihat [README](README.md) dan [Drive/video](DRIVE-RECORDING.md).
+
+## Pasang dari Mozilla Add-ons
+
+1. Buka [Catatan Ujianku untuk Firefox](https://addons.mozilla.org/en-US/firefox/addon/catatan-ujianku/).
+2. Klik **Add to Firefox / Tambahkan ke Firefox**, lalu setujui pemasangan.
+3. Pin ikon Catatan Ujianku ke toolbar dan buka popup.
+
+Pemasangan ini tetap tersedia setelah restart Firefox. Rilis publik yang diperiksa pada **4 Desember 2026 adalah 1.4.4**, berlabel **Experimental**. Source dan paket pengembangan saat ini **1.4.5**; membangun paket lokal tidak memperbarui versi di Add-ons secara otomatis.
 
 ## Windows, macOS, Linux
 
-Satu paket untuk Firefox **desktop 140+** pada ketiga OS. Tidak memerlukan aplikasi native atau program pendamping. Android/iOS tidak menjadi target. Log dan ekspor versi 1.4.4 sudah diuji di Firefox 161 headless pada macOS dengan profil sementara: perpindahan tab/URL, sanitasi URL, heartbeat, selesai, unduhan JSON/CSV, serta tidak mencatat setelah selesai. Rekaman layar, OAuth Drive di Firefox, fokus ke aplikasi lain, restart browser versi terbaru, dan Windows/Linux belum diuji langsung. Perbedaan izin/portal layar OS perlu uji penerimaan sebelum ujian.
+Satu paket untuk Firefox **desktop 140+** pada ketiga OS. Tidak memerlukan aplikasi native atau program pendamping. Android/iOS tidak menjadi target. Log dan ekspor versi 1.4.4 serta build pengembangan 1.4.5 sudah diuji di Firefox 161 headless pada macOS dengan profil sementara: perpindahan tab/URL, sanitasi URL, heartbeat, selesai, unduhan JSON/CSV, serta tidak mencatat setelah selesai. Rekaman layar, OAuth Drive di Firefox, fokus ke aplikasi lain, restart browser versi terbaru, dan Windows/Linux belum diuji langsung. Perbedaan izin/portal layar OS perlu uji penerimaan sebelum ujian. Rincian ada di [catatan pengujian](TESTING.md).
 
 Rekaman background memakai Firefox mediaSource screen jika API tersedia; tidak membuka halaman lain dan tidak fallback ke kamera. Jika browser menolak permintaan background/sumber tidak terverifikasi, tampilkan error; pengguna masih bisa memakai log tanpa video. Tidak ada klaim uji sintetis Chrome membuktikan jalur Firefox bekerja.
 
-## Memasang sementara
+## Memasang sementara untuk pengembangan
 
-1. Unduh [XPI unsigned](dist/catatan-ujianku-firefox-1.4.4-unsigned.xpi) atau ekstrak [ZIP](dist/catatan-ujianku-firefox-1.4.4-unsigned.zip).
+1. Jalankan `npm run build:firefox` dari source project. Hasilnya ada di `dist/firefox/` dan paket `dist/catatan-ujianku-firefox-1.4.5-unsigned.xpi` / `.zip`. Folder `dist/` tidak disertakan di GitHub.
 2. Buka `about:debugging#/runtime/this-firefox`.
 3. Pilih **Load Temporary Add-on**, pilih XPI atau manifest.json dari folder ekstrak/dist/firefox.
 4. Pin extension ke toolbar, lalu gunakan popup. Temporary add-on hilang saat restart Firefox. Data pengaya sementara juga dapat hilang ketika add-on dihapus; ekspor sebelum mengakhirinya.
 5. Sesudah source berubah, build ulang dan gunakan Reload pada about:debugging. Rekaman yang terputus memerlukan pemilihan layar baru.
 
-Untuk pemasangan permanen pada Firefox Release/Beta diperlukan **XPI bertanda tangan Mozilla**. Bisa distribusi listed atau unlisted sesuai review Mozilla. Signing/publikasi belum dilakukan. Jangan menonaktifkan pemeriksaan tanda tangan. Akun developer diperlukan pengelola untuk signing, bukan untuk log lokal mahasiswa.
+Untuk penggunaan sehari-hari, gunakan rilis bertanda tangan Mozilla dari listing Add-ons di atas. Paket unsigned hasil build hanya untuk pengembangan atau pengajuan versi baru. Akun developer diperlukan pengelola untuk signing, bukan untuk log lokal mahasiswa.
 
 ## Perbedaan implementasi
 
