@@ -75,10 +75,8 @@ function renderLanguage() {
 }
 function renderCountdown(value) {
   countingDown = [3, 2, 1].includes(value?.remaining);
-  $("countdown").hidden = !countingDown;
-  $("countdown-number").textContent = countingDown ? String(value.remaining) : "";
-  for (const element of document.querySelectorAll("header, main, footer")) element.inert = countingDown;
   renderLanguage();
+  if (countingDown) window.close();
 }
 for (const language of ["en", "id"]) $("language-" + language).addEventListener("click", () => {
   if (getLanguage() === language) return;

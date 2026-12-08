@@ -12,7 +12,7 @@ Riwayat: versi 1.4.4 diajukan bersama source reviewer pada 1 Desember 2026. Untu
 npm run build:firefox
 ```
 
-Paket uji terbaru yang disiapkan: **1.5.3**, `dist/catatan-ujianku-firefox-1.5.3-unsigned.xpi`. Paket ini belum diajukan sebagai versi baru pada AMO. Builder membaca `.env` untuk konfigurasi OAuth publik. File `.env`, client secret dan kunci privat tidak masuk paket. XPI ini belum ditandatangani Mozilla.
+Paket uji terbaru yang disiapkan: **1.5.4**, `dist/catatan-ujianku-firefox-1.5.4-unsigned.xpi`. Paket ini belum diajukan sebagai versi baru pada AMO. Builder membaca `.env` untuk konfigurasi OAuth publik. File `.env`, client secret dan kunci privat tidak masuk paket. XPI ini belum ditandatangani Mozilla.
 
 Untuk arsip source reviewer:
 
@@ -20,7 +20,7 @@ Untuk arsip source reviewer:
 npm run build:firefox:source
 ```
 
-Hasilnya `dist/catatan-ujianku-firefox-1.5.3-reviewer-source.zip`. Di dalamnya ada source asli, `BUILD-FOR-REVIEW.md`, skrip `reviewer-build.mjs`, dan identifier/redirect OAuth publik yang sudah ada di XPI. Builder memverifikasi **30 file extension identik byte per byte** setelah source dibangun ulang. Tidak menyertakan `.env`, token, profil browser, log atau rekaman ujian. Pada formulir source AMO pilih **Yes**, karena build memproses konfigurasi dan manifest, lalu unggah arsip ini.
+Hasilnya `dist/catatan-ujianku-firefox-1.5.4-reviewer-source.zip`. Di dalamnya ada source asli, `BUILD-FOR-REVIEW.md`, skrip `reviewer-build.mjs`, dan identifier/redirect OAuth publik yang sudah ada di XPI. Builder memverifikasi **30 file extension identik byte per byte** setelah source dibangun ulang. Tidak menyertakan `.env`, token, profil browser, log atau rekaman ujian. Pada formulir source AMO pilih **Yes**, karena build memproses konfigurasi dan manifest, lalu unggah arsip ini.
 
 Buka [halaman versi add-on yang sudah ada](https://addons.mozilla.org/en-US/developers/addon/catatan-ujianku/versions), pilih pengajuan versi baru, lalu unggah XPI dan source reviewer. Pilih **Firefox desktop**, tanpa Android. Target Windows, macOS dan Linux memakai paket sama, Firefox 140+.
 
@@ -47,7 +47,7 @@ Isi Privacy Policy dengan kebijakan pada website. Required data collection adala
 
 ## Riwayat Notes to Reviewer 1.4.4 (English)
 
-Catatan berikut merupakan materi pengajuan awal. Untuk paket 1.5.3 setelah uji Google nyata, sesuaikan catatan dengan perubahan dan [hasil pengujian terbaru](TESTING.md).
+Catatan berikut merupakan materi pengajuan awal. Untuk paket 1.5.4 setelah uji Google nyata, sesuaikan catatan dengan perubahan dan [hasil pengujian terbaru](TESTING.md).
 
 ```text
 Initial experimental Firefox desktop release 1.4.4. Local logging/export needs no Catatan Ujianku account, backend or payment.

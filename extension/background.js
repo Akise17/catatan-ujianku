@@ -154,7 +154,7 @@ api.permissions?.onRemoved?.addListener(() => run(recorder.networkPermissionChan
 
 api.runtime.onMessage.addListener((message, sender, respond) => {
   if (message?.target && message.target !== "background") return false;
-  // Hanya halaman extension sendiri; tidak ada content script atau koneksi eksternal.
+  // Only extension pages send commands; the page countdown sends no messages.
   if (sender.id !== api.runtime.id || !sender.url?.startsWith(api.runtime.getURL(""))) return false;
   const handle = async () => {
     await ready;

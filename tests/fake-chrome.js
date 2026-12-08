@@ -40,7 +40,8 @@ export function fakeChrome({ language = "id" } = {}) {
   const chrome = {
     storage: { local: new Storage(), session: new Storage(), onChanged: signal() },
     windows: { onFocusChanged: signal(), getAll: async () => clone(chrome.openWindows) },
-    tabs: { onActivated: signal(), onUpdated: signal() },
+    tabs: { onActivated: signal(), onUpdated: signal(), query: async () => clone(chrome.openWindows.find(w => w.focused)?.tabs.filter(t => t.active) || []) },
+    scripting: { executeScript: async () => [{ frameId: 0, result: true }] },
     webRequest: { onBeforeRequest: signal(), onCompleted: signal(), onErrorOccurred: signal(), onBeforeRedirect: signal() },
     permissions: { contains: async () => chrome.hostPermissionsGranted, onAdded: signal(), onRemoved: signal() },
     alarms: {

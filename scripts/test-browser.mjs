@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs';
 import { mkdtemp } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import http from 'node:http';
 const root = fileURLToPath(new URL('../', import.meta.url));
 process.chdir(root);
 await mkdir('.build', {recursive:true});
@@ -29,6 +30,8 @@ const debugUrl = await new Promise((resolve,reject)=>{
 const base = `http://127.0.0.1:${new URL(debugUrl).port}`;
 let browser;
 let page;
+let examPage;
+let examServer;
 try {
 async function connect(url) {
  const ws = new WebSocket(url); const pending = new Map(); let id=0;
@@ -49,6 +52,7 @@ let pageTarget;
 for(let i=0;i<50;i++){pageTarget=(await(await fetch(`${base}/json/list`)).json()).find(t=>t.id===targetId);if(pageTarget)break; await new Promise(r=>setTimeout(r,100));}
 page = await connect(pageTarget.webSocketDebuggerUrl);
 async function evaluate(expression){const result=await page.call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true,userGesture:true});if(result.exceptionDetails)throw new Error(result.exceptionDetails.exception?.description||JSON.stringify(result.exceptionDetails));return result.result.value;}
+async function onExam(expression){const result=await examPage.call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(result.exceptionDetails)throw Error(result.exceptionDetails.exception?.description||JSON.stringify(result.exceptionDetails));return result.result.value;}
 async function waitFor(test, expression, timeout=10000) {
  for(let i=0;i<timeout/100;i++){try{if(await test(expression))return;}catch{}await new Promise(r=>setTimeout(r,100));}
  throw new Error('Timeout: '+expression);
@@ -137,22 +141,31 @@ await evaluate(`document.querySelector('#start-form').requestSubmit();`);
 await waitFor(evaluate, `document.querySelector('#message').dataset.error==='true' && document.querySelector('#screen-error').textContent.includes('cancelled or denied') && !document.querySelector('#start-button').disabled`);
 assert.equal(await evaluate(`(async()=>{return(await chrome.runtime.sendMessage({type:'STATUS'})).value.sessions.length;})()`),0);
 console.log('cancelled screen permission blocks exam start PASS (picker simulated)');
+examServer=http.createServer((_req,res)=>{res.setHeader('Content-Type','text/html');res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'none'; script-src 'none'");res.end('<!doctype html><title>Dummy exam</title><h1>Exam notebook</h1><p>Local fixture for the countdown overlay.</p>');});
+await new Promise(resolve=>examServer.listen(0,'127.0.0.1',resolve));
+const examUrl=`http://127.0.0.1:${examServer.address().port}/exam`;
+const exam=await browser.call('Target.createTarget',{url:examUrl});
+const examTarget=(await(await fetch(base+'/json/list')).json()).find(t=>t.id===exam.targetId);
+examPage=await connect(examTarget.webSocketDebuggerUrl);
+await examPage.call('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false});
+await waitFor(onExam, `document.querySelector('h1')?.textContent==='Exam notebook'`);
+await evaluate(`window.close=()=>{window.pageCountdownCloseRequested=true;};`);
 await inHost(`navigator.mediaDevices.getDisplayMedia=async()=>{window.testPickerCalls++;return window.fakeCapture('monitor');};`);
 await evaluate(`document.querySelector('#start-form').requestSubmit();`);
 for (const remaining of [3,2,1]) {
- await waitFor(evaluate, `!document.querySelector('#countdown').hidden && document.querySelector('#countdown-number').textContent==='${remaining}'`);
+ await waitFor(onExam, `!!document.querySelector('[data-catatan-ujianku-countdown="${remaining}"]')`);
  assert.equal(await evaluate(`(async()=>{return(await chrome.runtime.sendMessage({type:'STATUS'})).value.sessions.length;})()`),0,'countdown must precede the first log');
  assert.equal(await inHost(`(async()=>{const {MediaStore}=await import('./lib/media-store.js');return(await new MediaStore().all()).filter(r=>r.session_id!=='TEST').length;})()`),0,'countdown must precede video recording');
- assert.equal(await evaluate(`document.querySelector('main').inert`),true);
  if (remaining===3) {
-  const countdownShot=await page.call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
-  await writeFile(`.build/popup-${extensionVersion}-countdown.png`,Buffer.from(countdownShot.data,'base64'));
+  const countdownShot=await examPage.call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+  await writeFile(`.build/page-${extensionVersion}-countdown.png`,Buffer.from(countdownShot.data,'base64'));
  }
 }
 await waitFor(evaluate, `document.querySelector('#status').textContent.includes('Logging active') && document.querySelector('#screen-status').textContent.includes('recording in the background')`);
-assert.equal(await evaluate(`document.querySelector('#countdown').hidden`),true);
-assert.equal(await evaluate(`document.querySelector('main').inert`),false);
-console.log('visible 3, 2, 1 countdown precedes logs and video after monitor approval PASS');
+assert.equal(await onExam(`!!document.querySelector('[data-catatan-ujianku-countdown]')`),false);
+assert.equal(await evaluate(`window.pageCountdownCloseRequested`),true);
+assert.equal(await evaluate(`!!document.querySelector('#countdown')`),false);
+console.log('3, 2, 1 appears on the exam page before logs/video; popup requests closure and overlay is removed PASS');
 assert.equal(await inHost(`window.testPickerCalls`),4);
 assert.equal(await evaluate(`document.querySelector('#record-screen').disabled`),true);
 const sessionId=await evaluate(`(async()=>{const r=await chrome.runtime.sendMessage({type:'STATUS'});return r.value.current_session_id;})()`);
@@ -162,6 +175,7 @@ assert.equal(await inHost(`window.testTrack.readyState`),'live');console.log('cl
 const reopened=await browser.call('Target.createTarget',{url:extensionUrl});
 const reopenedTarget=(await(await fetch(base+'/json/list')).json()).find(t=>t.id===reopened.targetId);
 page=await connect(reopenedTarget.webSocketDebuggerUrl);
+await evaluate(`window.close=()=>{window.pageCountdownCloseRequested=true;};`);
 await waitFor(evaluate, `document.querySelector('#status')?.textContent.includes('Logging active')`);
 assert.equal(await evaluate(`document.querySelector('#record-screen').checked`),true);
 assert.equal(await evaluate(`document.querySelector('#language-en').getAttribute('aria-pressed')`),'true');
@@ -209,6 +223,7 @@ console.log('participant folder persisted; JSON/CSV/WebM share its destination a
 assert.equal(await evaluate(`(async()=>{return(await chrome.downloads.search({})).length;})()`),0,'Drive upload/retry must not trigger downloads');
 await evaluate(`chrome.storage.local.set({'uts:drive':{enabled:false,folder:null}})`);
 await waitFor(evaluate, `(async()=>{return !(await chrome.runtime.sendMessage({type:'STATUS'})).value.drive.enabled;})()`);
+await browser.call('Target.activateTarget',{targetId:exam.targetId});
 await evaluate(`document.querySelector('#kode-ujian').value='UTS-LOCAL-DOWNLOAD';document.querySelector('#start-form').requestSubmit();`);
 await waitFor(evaluate, `document.querySelector('#status').textContent.includes('Logging active') && document.querySelector('#screen-status').textContent.includes('recording in the background')`);
 assert.equal(await evaluate(`document.querySelector('#finish-button').textContent`),'Finish and download logs');
@@ -224,20 +239,28 @@ assert.equal(await inHost(`window.testTrack.readyState`),'ended');
 console.log('Drive-disabled finish automatically downloads real JSON/CSV/WebM PASS');
 
 await waitFor(evaluate, `!document.querySelector('#start-button').disabled`);
+await browser.call('Target.activateTarget',{targetId:exam.targetId});
 await evaluate(`document.querySelector('#record-screen').checked=false;document.querySelector('#kode-ujian').value='COUNTDOWN-POPUP-CLOSE';document.querySelector('#start-form').requestSubmit();`);
-await waitFor(evaluate, `!document.querySelector('#countdown').hidden && document.querySelector('#countdown-number').textContent==='3'`);
+await waitFor(onExam, `!!document.querySelector('[data-catatan-ujianku-countdown="3"]')`);
 const closingPopup=await evaluate(`(async()=>({count:(await chrome.runtime.sendMessage({type:'STATUS'})).value.sessions.length}))()`);
 await browser.call('Target.closeTarget',{targetId:reopened.targetId});page.close();
+for(const remaining of [2,1]) await waitFor(onExam, `!!document.querySelector('[data-catatan-ujianku-countdown="${remaining}"]')`);
+await waitFor(onExam, `!document.querySelector('[data-catatan-ujianku-countdown]')`);
+await waitFor(inHost, `(async()=>{return(await chrome.runtime.sendMessage({target:'background',type:'STATUS'})).value.sessions.length===${closingPopup.count+1};})()`);
 const countdownReopened=await browser.call('Target.createTarget',{url:extensionUrl});
 const countdownTarget=(await(await fetch(base+'/json/list')).json()).find(t=>t.id===countdownReopened.targetId);
 page=await connect(countdownTarget.webSocketDebuggerUrl);
-await waitFor(evaluate, `!document.querySelector('#countdown').hidden && ['3','2','1'].includes(document.querySelector('#countdown-number').textContent)`);
-assert.equal(await evaluate(`(async()=>{return(await chrome.runtime.sendMessage({type:'STATUS'})).value.sessions.length;})()`),closingPopup.count);
-await waitFor(evaluate, `document.querySelector('#status').textContent.includes('Logging active') && document.querySelector('#countdown').hidden`);
+await waitFor(evaluate, `document.querySelector('#status').textContent.includes('Logging active')`);
 assert.equal(await evaluate(`(async()=>{return(await chrome.runtime.sendMessage({type:'STATUS'})).value.sessions.length;})()`),closingPopup.count+1);
 await evaluate(`document.querySelector('#finish-button').click()`);
 await waitFor(evaluate, `document.querySelector('#status').textContent==='Session finished'`);
-console.log('logs-only countdown survives closing and reopening the popup; exactly one exam starts PASS');
+console.log('exam-page countdown survives closing the popup; exactly one logs-only exam starts PASS');
+await browser.call('Target.activateTarget',{targetId:exam.targetId});
+await evaluate(`(async()=>{const {paintPageCountdown}=await import('./lib/countdown.js');const {TRANSLATIONS}=await import('./lib/translations.js');const tab=(await chrome.tabs.query({})).find(t=>t.url===${JSON.stringify(examUrl)});await chrome.scripting.executeScript({target:{tabId:tab.id},func:paintPageCountdown,args:[3,TRANSLATIONS.id['ui.countdownTitle'],TRANSLATIONS.id['ui.countdownHelp']]});})()`);
+assert.equal(await onExam(`document.querySelector('[data-catatan-ujianku-countdown]')?.getAttribute('aria-label')`),'Bersiap. 3. Pencatatan dimulai setelah hitung mundur.');
+await waitFor(onExam, `!document.querySelector('[data-catatan-ujianku-countdown]')`,6000);
+assert.equal(await onExam(`!!document.querySelector('[data-catatan-ujianku-countdown]')`),false);
+console.log('Indonesian overlay uses translated text and self-cleans without background updates PASS');
 
 await page.call('Emulation.setDeviceMetricsOverride',{width:390,height:600,deviceScaleFactor:2,mobile:false});
 await evaluate(`window.scrollTo(0,0)`);
@@ -247,6 +270,8 @@ await writeFile('.build/browser-popup-result.json',JSON.stringify({browser:versi
 host.close();
 } finally {
 page?.close();
+examPage?.close();
+examServer?.close();
 if(browser){try{await browser.call('Browser.close');}catch{}browser.close();}
 chromeProcess.kill();
 }

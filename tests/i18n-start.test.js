@@ -181,3 +181,21 @@ test("stopping screen sharing or a countdown failure leaves no exam or running s
     assert.equal(api.badge, "");
   }
 });
+
+test("restricted pages and rejected page injection prevent starting an exam and stop prepared sharing", async () => {
+  for (const restricted of [true, false]) {
+    const stream = streamOf(); const flow = await starting(() => stream);
+    const api = flow.recorder.chrome;
+    if (restricted) api.tabs.query = async () => [{ id: 10, url: "chrome://extensions/" }];
+    api.scripting.executeScript = async () => { throw Error("PRIVATE_PAGE_URL_AND_CONTENT"); };
+    await assert.rejects(flow.start(true, {}, () => startCountdown(api)), error => {
+      assert.match(error.message, /normal web tab/);
+      assert.doesNotMatch(error.message, /PRIVATE_PAGE|chrome:\/\//);
+      return true;
+    });
+    assert.equal(await flow.recorder.current(), null);
+    assert.equal((await flow.store.all()).length, 0);
+    assert.equal(stream.track.stopped, true);
+    assert.equal((await api.storage.session.get(COUNTDOWN_KEY))[COUNTDOWN_KEY], undefined);
+  }
+});

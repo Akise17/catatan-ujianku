@@ -1,5 +1,15 @@
 # Hasil verifikasi
 
+## Countdown di tengah halaman ujian — build uji 1.5.4, 9 Desember 2026
+
+- Countdown dipindahkan dari popup ke overlay di tengah viewport tab web aktif. Izin layar tetap diselesaikan dahulu bila rekaman dipilih; angka **3, 2, 1** muncul sebelum log/video dibuat. Popup meminta menutup dirinya setelah overlay tampil. Scripting hanya menambah/menghapus elemen tampilan miliknya melalui isolated world pada frame utama, tanpa membaca isi halaman atau mengirim isi halaman ke background.
+- **149 tes otomatis lulus** dan syntax check lulus. Halaman internal browser atau penolakan injeksi membatalkan mulai ujian dengan pesan EN/ID, tanpa membuat sesi, membocorkan error browser mentah, atau meninggalkan sharing yang sudah disiapkan.
+- **17 pemeriksaan Chrome headless lulus** pada profil sementara macOS. Overlay muncul berurutan di halaman dummy, hilang sebelum pencatatan dimulai, dan countdown tetap lanjut saat dokumen popup ditutup. Permintaan window.close diverifikasi dengan pengganti pada dokumen popup uji; tombol action popup Chrome utama tidak dioperasikan. Teks Indonesia dan pembersihan mandiri tanpa pembaruan background juga diverifikasi. Halaman fixture memakai CSP ketat dengan script-src/style-src none; tampilan diperiksa pada screenshot `.build/page-1.5.4-countdown.png`. Google API serta pemilih layar disimulasikan.
+- **13 pemeriksaan Firefox native headless lulus** pada Firefox 161.0.1/macOS arm64, termasuk overlay pada tab web dengan CSP ketat, timer tiga detik, penghapusan overlay, serta regresi tab/heartbeat/ekspor. Tampilan popup dan izin layar native Firefox tidak diuji.
+- Lint Firefox: **0 error, 1 warning Android**. Paket Chrome ZIP, Firefox unsigned XPI/ZIP dan reviewer source berhasil dibuat; **30 file executable** direproduksi identik. Paket belum diterbitkan ke Store dan instalasi utama tidak di-reload oleh agen. Belum diuji pada notebook Colab nyata atau Windows/Linux. Fitur ini tampil di dalam tab browser; tidak menggambar di atas desktop atau aplikasi lain.
+
+Artefak lokal: `.build/page-countdown-1.5.4-tests.log`, `.build/page-countdown-1.5.4-chrome.log`, `.build/page-countdown-1.5.4-firefox.log`, `.build/page-countdown-1.5.4-lint.json`.
+
 ## Hitung mundur sebelum ujian — build uji 1.5.3, 9 Desember 2026
 
 - Setelah Start exam dan validasi identitas/persetujuan, izin Entire Screen diminta bila checkbox rekaman aktif. Sesudah izin valid, popup dan badge menampilkan **3, 2, 1**, masing-masing sekitar satu detik. Log dan video baru dibuat setelah hitung mundur selesai. Alur login drive.file tetap mengikuti 1.5.2.
