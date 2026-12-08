@@ -1,10 +1,12 @@
-# Drive opsional dan rekaman dari popup — 1.4.5
+# Drive opsional dan rekaman dari popup — build uji 1.5.0
+
+Versi ini memigrasikan OAuth ke **`drive.file`**. Versi sebelum 1.5.0 memakai Drive penuh. Uji dengan akun/folder dummy dan konfigurasi Google Cloud untuk pengujian sebelum memperbarui paket publik atau membalas reviewer.
 
 Seluruh pengaturan pengguna ada di popup toolbar. URL folder Drive dan **Cek koneksi** berada di atas Nama lengkap; checkbox rekaman di bawah URL. Tidak ada halaman setting/tab perekam. Semua ekspor/akhir sesi bebas kode. Lihat [README](README.md) untuk instalasi dan alur lengkap.
 
 ## Google Drive
 
-Biarkan URL kosong untuk lokal. Mengisi link dan menekan **Cek koneksi** menyatakan persetujuan mengirim identitas, log tab/fokus/request AI, dan video yang dipilih ke folder itu setelah selesai. Google dapat menampilkan dialog login/OAuth resmi. Popup dapat tertutup saat dialog muncul; proses koneksi dijalankan background dan hasil tersimpan untuk dilihat saat popup dibuka lagi. Jika pemeriksaan gagal, folder sebelumnya tidak diganti; periksa status/tujuan aktif. Kosongkan lalu Cek koneksi untuk menonaktifkan tujuan; gunakan **Informasi koneksi Google → Putuskan Google** untuk menghapus token lokal dan meminta pencabutan izin ke Google.
+Biarkan URL kosong untuk lokal. Mengisi link dan menekan **Cek koneksi** menyatakan persetujuan mengirim identitas, log tab/fokus/request AI, dan video yang dipilih ke folder itu setelah selesai. Login Google membuka **Google Picker** yang diarahkan ke folder dalam link; pilih folder itu untuk memberi izin. Membatalkan, tidak memilih folder, atau memilih item lain membuat koneksi baru gagal. Popup dapat tertutup saat dialog muncul; proses koneksi dijalankan background dan hasil tersimpan untuk dilihat saat popup dibuka lagi. Jika pemeriksaan gagal, folder sebelumnya tidak diganti; periksa status/tujuan aktif. Kosongkan lalu Cek koneksi untuk menonaktifkan tujuan; gunakan **Informasi koneksi Google → Putuskan Google** untuk menghapus token lokal dan meminta pencabutan izin ke Google.
 
 Extension memeriksa folder benar, tidak di-trash, dan `capabilities.canAddChildren`. Akun Viewer ditolak. Folder tidak perlu publik dan tab Drive tidak perlu terbuka. Folder peserta mewarisi akses induk; pembagian subfolder tidak otomatis membatasi akses Editor folder bersama. Link folder bukan credentials dan tidak memungkinkan upload anonim.
 
@@ -28,14 +30,32 @@ Referensi: [Membuat folder dan menetapkan parents](https://developers.google.com
 
 ### Konfigurasi OAuth pengelola
 
-1. Buat project Google Cloud milik pengelola, aktifkan **Google Drive API**.
+1. Gunakan project Google Cloud untuk pengujian terlebih dahulu, aktifkan **Google Drive API** dan **Google Picker API**.
 2. Konfigurasikan Google Auth Platform/OAuth consent screen. Untuk pengembangan, status Testing dan daftar Test users sesuai akun penguji. Workspace kampus dapat membatasi persetujuan.
-3. Buat OAuth client **Web application** untuk `identity.launchWebAuthFlow`, `response_type=token`, tanpa client secret. Bukan jalur `identity.getAuthToken`/client Chrome Extension.
+3. Buat OAuth client **Web application** untuk `identity.launchWebAuthFlow`, `response_type=token`, tanpa client secret. Daftarkan hanya `https://www.googleapis.com/auth/drive.file` pada Data Access. Bukan jalur `identity.getAuthToken`/client Chrome Extension.
 4. Di popup **hasil build yang dipasang** buka **Informasi koneksi Google**, salin redirect URI, daftarkan persis di **Authorized redirect URIs**. Chrome memakai URI dari `identity.getRedirectURL()` yang terikat ID instalasi. Firefox memakai loopback yang ditangani identity API, `http://127.0.0.1/mozoauth2/<subdomain-identitas>`, tanpa server localhost pendamping.
 5. Isi **`GOOGLE_CLIENT_ID` pada `.env` di root project** untuk kedua browser. Bila berbeda, gunakan `GOOGLE_CHROME_CLIENT_ID` / `GOOGLE_FIREFOX_CLIENT_ID`. Redirect opsional `GOOGLE_CHROME_REDIRECT_URI` / `GOOGLE_FIREFOX_REDIRECT_URI`; kosong memakai default yang ditampilkan. Lalu `npm run build:chrome` dan/atau `npm run build:firefox`. Pasang/Reload folder **dist/chrome/** atau **dist/firefox/** yang sudah dikonfigurasi, lalu Cek koneksi. Source extension/ tidak membaca `.env` langsung. Jika berpindah folder Load unpacked, ID/redirect Chrome dapat berubah; daftarkan URI hasil build yang benar. Client ID publik ikut dalam config.js paket, sedangkan `.env`/variabel selain allowlist tidak disertakan. Jangan memasukkan client secret, service-account key, token akun, atau password.
 6. Tangani `redirect_uri_mismatch`, `invalid_client`, akun bukan test user, atau persetujuan diblokir dengan memperbaiki konfigurasi Cloud Console. Tanpa konfigurasi ini, lokal/log/video tetap tersedia.
 
-Paste link arbitrary folder memakai scope **https://www.googleapis.com/auth/drive**. Scope luas/restricted ini diperlukan untuk alur yang ada; implementasi tidak memindai seluruh Drive. Alternatif `drive.file` memerlukan alur otorisasi folder seperti Picker dan belum diimplementasikan. Distribusi publik membutuhkan penilaian/verifikasi OAuth sesuai Google; lisensi open source tidak menggantikan verifikasi/persetujuan tersebut.
+Build 1.5.0 meminta hanya **https://www.googleapis.com/auth/drive.file**. Link folder saja belum memberi izin; pengguna harus memilih folder yang sama di Google Picker. Alur Picker desktop menggunakan parameter OAuth resmi `trigger_onepick=true`, `prompt=consent select_account`, `file_ids=<ID folder>`, `allow_folder_selection=true`, filter MIME folder, dan `include_granted_scopes=false`. Tidak ada library remote, halaman relay token, API key baru, backend atau client secret di extension. Redirect Chrome/Firefox tetap sama. Google harus mengembalikan token `drive.file` dan `picked_file_ids` yang cocok sebelum metadata folder diperiksa. Jika provider tidak mendukung/mengembalikan pilihan tersebut, koneksi gagal dengan pesan; tidak ada fallback ke izin penuh.
+
+Izin `drive.file` mencakup item yang dipilih untuk aplikasi serta file yang dibuatnya, bukan semua isi folder secara rekursif. Pencarian subfolder hanya melihat item yang diizinkan Google untuk aplikasi. Folder dengan nama sama yang belum diotorisasi bisa tidak terlihat; jangan menjanjikan penggabungan semua folder lama. Reservasi transfer lama tetap dipertahankan. Jika file/folder transfer lama tidak dapat diakses dengan izin baru, tampilkan error dan uji pemulihan sebelum distribusi; jangan menghapus antrean atau membuat pengganti untuk reservasi yang sudah dikonfirmasi.
+
+Referensi: [Picker desktop dan mobile](https://developers.google.com/workspace/drive/picker/guides/desktop-mobile-picker), [scope Drive](https://developers.google.com/workspace/drive/api/guides/api-specific-auth).
+
+### Uji migrasi drive.file
+
+1. Siapkan project/client OAuth **uji** mengikuti langkah di atas, lalu atur Client ID publik pada `.env` dan build. Jangan masukkan client secret. Jangan mengubah project Production yang sedang direview untuk percobaan.
+2. Pasang `dist/chrome/` melalui **Load unpacked**, atau `dist/firefox/manifest.json` melalui **Load Temporary Add-on**. Pastikan popup **v1.5.0** dan callback instalasi uji terdaftar. Gunakan profil terpisah bila perlu agar data Store tetap tersimpan.
+3. Pada akun uji, cabut izin Catatan Ujianku lama melalui **Kelola akses Google**. Ini dapat memengaruhi client lain dalam project yang sama untuk akun itu. File dan log tidak dihapus; jangan lakukan pada akun ujian aktif.
+4. Tempel link folder dummy yang dapat ditulisi. **Cek koneksi** → login/consent → pilih folder yang sama di Picker → popup menunjukkan Connected. Consent harus menunjukkan akses ke file pilihan, bukan seluruh Drive. Tidak perlu mengunggah video OAuth lama sebagai bukti alur baru.
+5. Ulangi dengan pembatalan Picker, akun Viewer, link salah dan folder yang dibagikan dosen. Koneksi baru harus gagal dengan jelas ketika tidak berwenang. Link anonim/publik tidak menggantikan OAuth atau izin Editor.
+6. Mulai sesi dummy tanpa rekaman, akhiri, periksa JSON/CSV dalam subfolder **Nama - ID** dan tidak ada unduhan otomatis. Ulangi dengan rekaman pendek satu monitor; periksa WebM ikut masuk dan dapat diputar.
+7. Putuskan koneksi jaringan setelah sesi dummy, lalu sambungkan kembali dan retry sesi yang sama. Periksa isi file, ukuran, serta tidak ada duplikat setelah retry. Jangan menghapus data lokal.
+8. Restart browser; sambungkan Google melalui pemilih folder lagi sebelum retry. Uji Chrome dan Firefox secara terpisah. Jika Google tidak membuka Picker atau tidak mengembalikan token/pilihan yang sesuai, catat gejalanya; alur implicit + Picker harus dikonfirmasi pada layanan nyata.
+9. Setelah semua uji nyata lulus, migrasikan kode/paket dan Data Access Production ke `drive.file` sesuai instruksi reviewer. Pertahankan scope yang sebelumnya sudah approved sampai ada instruksi Google; full Drive pada pengajuan ini belum approved. **Baru setelah perbaikan nyata**, balas reviewer dengan “Confirming narrower scopes”. Panduan ini tidak mengirim email atau mengubah Console otomatis.
+
+Token cache versi lama tidak digunakan untuk request API oleh versi baru. Popup meminta koneksi ulang; log, video, ID file dan offset antrean tetap tersimpan. Memasang paket baru tidak otomatis mencabut grant lama di Google Account.
 
 Untuk Firefox, callback `http://127.0.0.1/mozoauth2/...` adalah loopback khusus yang ditangkap API identity Firefox sebelum respons dimuat. Tidak perlu server localhost atau program pendamping. ID add-on tetap membuat URI ini stabil. [Dokumentasi Mozilla](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/identity#getting_the_redirect_url).
 
@@ -47,7 +67,7 @@ Upload baru dimulai setelah sesi selesai. Task, ID file, offset resumable, dan e
 
 Error ini berarti nilai redirect_uri permintaan tidak cocok persis dengan salah satu **Authorized redirect URIs pada OAuth client yang sama dengan Client ID di .env**. Ini bukan masalah akses Editor folder Drive. Halaman error Google sering tidak mengembalikan detail ke extension; setelah ditutup, popup akan menunjukkan URI yang dipakai untuk diperiksa.
 
-1. Pastikan popup menampilkan versi **1.4.5**. Build dan Reload instalasi yang benar bila masih versi lama.
+1. Pastikan popup menampilkan versi **1.5.0** untuk uji migrasi. Build dan Reload instalasi yang benar bila masih versi lama.
 2. Di popup buka **Informasi koneksi Google → Salin redirect URI**. URI berasal dari instalasi yang sedang dipakai; jangan menebak atau menyalin milik folder/CRX lain.
 3. Buka Google Cloud → Google Auth Platform → Clients → pilih OAuth client **Web application** yang sesuai .env.
 4. Pada **Authorized redirect URIs**, klik Add URI dan tempel URI dari popup persis, termasuk https, hostname, path, dan `/` terakhir. Jangan menaruh callback pada **Authorized JavaScript origins**. Simpan dengan Save. URI OAuth Playground tidak menggantikan URI callback extension; pertahankan URI lain jika masih diperlukan aplikasi lain.

@@ -13,7 +13,7 @@ import { AI_NOTICE_VERSION } from "../extension/lib/ai-services.js";
 
 const response = (body = {}, status = 200, headers = {}) => new Response(status === 204 ? null : JSON.stringify(body), { status, headers });
 const folder = { id: "folder123", name: "UTS", link: "https://drive.google.com/drive/folders/folder123" };
-const token = api => api.storage.session.set({ "uts:drive-token": { access_token: "TEST-SECRET", expires_at: Date.now() + 3600000 } });
+const token = api => api.storage.session.set({ "uts:drive-token": { access_token: "TEST-SECRET", expires_at: Date.now() + 3600000, scope: DRIVE_SCOPE } });
 const clone = value => structuredClone(value);
 
 test("link Drive divalidasi ketat; folder ID/resource key dipertahankan, link palsu/file ditolak", () => {
@@ -37,17 +37,17 @@ test("OAuth state/redirect/izin dicek dan token tidak disimpan di local; konfigu
   api.identity = { getRedirectURL: () => "https://test.chromiumapp.org/", launchWebAuthFlow: async ({ url }) => {
     const parsed = new URL(url);
     assert.equal(parsed.searchParams.get("scope"), DRIVE_SCOPE);
-    return `${parsed.searchParams.get("redirect_uri")}#${new URLSearchParams({ access_token: "SECRET", expires_in: "3600", token_type: "Bearer", scope: DRIVE_SCOPE, state: parsed.searchParams.get("state") })}`;
+    return `${parsed.searchParams.get("redirect_uri")}#${new URLSearchParams({ access_token: "SECRET", expires_in: "3600", token_type: "Bearer", scope: DRIVE_SCOPE, state: parsed.searchParams.get("state"), picked_file_ids: folder.id })}`;
   } };
   const empty = new DriveClient(api, CONFIG, "chrome");
   await assert.rejects(empty.connect(), /Client ID/);
   const drive = new DriveClient(api, { drive: { chrome: { clientId: "test.apps.googleusercontent.com" } } }, "chrome");
-  await drive.connect();
+  await drive.connect({ folder });
   assert.equal(await drive.token(), "SECRET");
   assert.doesNotMatch(JSON.stringify(await api.storage.local.get(null)), /SECRET/);
   assert.match(oauthRedirect(api, "firefox", {}), /^http:\/\/127\.0\.0\.1\/mozoauth2\/test$/);
   api.identity.launchWebAuthFlow = async () => "https://test.chromiumapp.org/#state=wrong&access_token=FAKE";
-  await assert.rejects(drive.connect(), /tidak sesuai/);
+  await assert.rejects(drive.connect({ folder }), /tidak sesuai/);
   await drive.disconnect();
   await assert.rejects(drive.token(), /Hubungkan kembali/);
 });
@@ -364,7 +364,7 @@ test("kegagalan OAuth menunjukkan redirect URI persis yang dikirim, tanpa memboc
   } };
   const settings = { drive: { chrome: { clientId: "test-client.apps.googleusercontent.com", redirectUri: "" } } };
   const drive = new DriveClient(api, settings, "chrome");
-  await assert.rejects(drive.connect(), error => {
+  await assert.rejects(drive.connect({ folder }), error => {
     assert.match(error.message, /Authorized redirect URIs/);
     assert.match(error.message, /redirect_uri_mismatch/);
     assert.ok(error.message.includes(redirect));

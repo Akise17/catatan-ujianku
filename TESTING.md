@@ -1,5 +1,18 @@
 # Hasil verifikasi
 
+## Migrasi drive.file — build uji 1.5.0, 9 Desember 2026
+
+- **133 tes otomatis lulus**. Kasus baru memeriksa request drive.file saja, parameter Google Picker untuk folder pada Chrome/Firefox, callback query+fragment, state/redirect, pembatalan, folder berbeda, pilihan kosong/multipel, token berizin penuh, token lama, serta pemeliharaan log/antrean setelah kegagalan. Token lama tidak boleh mencapai API; revocation eksplisit masih tersedia.
+- `npm run check`, `git diff --check`: lulus. **10 halaman HTML dan 172 tautan/aset/anchor lokal** tervalidasi.
+- **14 pemeriksaan Chrome headless lulus**, memakai profil sementara dan build `dist/chrome/` 1.5.0. Popup EN/ID dan versi benar; IndexedDB, MediaRecorder, ekspor JSON/CSV/WebM nyata; sumber layar canvas dan API Drive simulasi. Drive aktif tetap tanpa unduhan otomatis; antrean tiga aset gagal/offline dapat di-retry ke satu subfolder peserta.
+- **9 pemeriksaan Firefox native headless lulus**, Firefox 161.0.1 macOS arm64, profil sementara dan build Firefox 1.5.0. Tab/URL, heartbeat, akhir sesi, unduhan JSON/CSV nyata, serta berhenti mencatat setelah selesai. Tes ini tidak menjalankan OAuth atau Picker Google.
+- `web-ext` 10.9.0: **0 error, 1 warning** khusus Android 140; Android bukan target. Pemeriksaan update tool tidak dapat menulis direktori konfigurasi sandbox, tanpa menggagalkan lint.
+- Paket Chrome ZIP, Firefox XPI/ZIP dan source reviewer 1.5.0 berhasil dibuat; **29 file executable** source reviewer identik byte per byte. Tidak mengirim paket ke store.
+- Belum diuji: layanan OAuth/Google Picker dengan response_type=token pada client sebenarnya; pemilihan dan upload ke folder Google nyata (termasuk folder bersama/resource key/Shared Drive), pemulihan file lama di bawah drive.file, revocation nyata, pemilih monitor native, serta Windows/Linux. Unit test callback Google memakai provider simulasi, bukan bukti kompatibilitas layanan Google.
+- Konfigurasi `.env` produksi tidak diubah, project/client uji belum dibuat oleh implementasi ini, Data Access Google belum diganti, dan email reviewer belum dibalas. Pengujian nyata serta distribusi versi baru harus mendahului klaim “Confirming narrower scopes”. Ikuti [langkah uji migrasi](DRIVE-RECORDING.md#uji-migrasi-drivefile).
+
+Artefak lokal: `.build/drive-file-chrome-test.log`, `.build/drive-file-firefox-test.log`, `.build/drive-file-firefox-lint.json`, `.build/browser-popup-result.json`, `.build/popup-1.5.0-start.png`. Arsip hasil tes tidak dikirim ke situs publik.
+
 ## Rilis publik Firefox — 4 Desember 2026
 
 [Listing Mozilla Add-ons](https://addons.mozilla.org/en-US/firefox/addon/catatan-ujianku/) tersedia untuk umum. Pemeriksaan tanpa akun melalui [API publik resmi Mozilla](https://addons.mozilla.org/api/v5/addons/addon/catatan-ujianku/) mengonfirmasi `is_disabled: false`, `is_experimental: true`, current version **1.4.4**, minimum Firefox **140.0**, dan file berstatus **public**. Halaman HTML dari pemeriksaan HTTP otomatis menampilkan Client Challenge, sehingga status diverifikasi melalui API tersebut.

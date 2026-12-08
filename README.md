@@ -40,7 +40,7 @@ Catatan Ujianku sudah tersedia di **Mozilla Add-ons**.
 2. Klik **Tambahkan ke Firefox / Add to Firefox**, lalu konfirmasi pemasangan.
 3. Pin **Catatan Ujianku** ke toolbar, lalu buka popup untuk mulai.
 
-Pemasangan dari Add-ons tetap tersedia setelah Firefox ditutup. Rilis publik yang diperiksa pada 4 Desember 2026 adalah **1.4.4**, dengan label **Experimental**. Source/paket pengembangan **1.4.5** disiapkan terpisah. Untuk pemasangan sementara dan pengembangan, lihat [panduan Firefox](FIREFOX.md).
+Pemasangan dari Add-ons tetap tersedia setelah Firefox ditutup. Rilis publik yang diperiksa pada 4 Desember 2026 adalah **1.4.4**, dengan label **Experimental**. Build uji pengembangan **1.5.0** disiapkan terpisah dan belum diterbitkan ke Store. Untuk pemasangan sementara dan pengembangan, lihat [panduan Firefox](FIREFOX.md).
 
 Untuk paket CRX, lihat [cara memasang CRX](DEVELOPMENT.md#paket-crx). Hasil pengujian per browser/OS dapat dilihat di [catatan pengujian](TESTING.md).
 
@@ -49,7 +49,7 @@ Untuk paket CRX, lihat [cara memasang CRX](DEVELOPMENT.md#paket-crx). Hasil peng
 Semua pengaturan ada di popup yang terbuka saat kamu menekan ikon extension.
 
 1. **Buka Catatan Ujianku.** Bahasa awalnya English; tekan **id** di samping versi untuk bahasa Indonesia.
-2. **Pilih Google Drive jika diperlukan.** Masukkan link folder, lalu tekan **Cek koneksi** dan ikuti login Google. Kamu perlu izin menambahkan file ke folder tersebut. Untuk menyimpan lokal saja, biarkan kosong.
+2. **Pilih Google Drive jika diperlukan.** Masukkan link folder, lalu tekan **Cek koneksi**. Pada versi 1.5.0, ikuti login Google dan pilih folder yang sama pada pemilih Google untuk memberi akses terbatas. Kamu perlu izin menambahkan file ke folder tersebut. Untuk menyimpan lokal saja, biarkan kosong.
 3. **Pilih rekaman layar jika diperlukan.** Mencentang opsi ini belum memulai rekaman.
 4. **Isi nama lengkap, ID, dan kode ujian**, lalu baca dan centang persetujuan pencatatan.
 5. Tekan **Mulai ujian**. Jika rekaman dipilih, browser akan meminta izin layar sekarang. Pilih **Entire Screen / Seluruh layar**; pilihan tab, jendela aplikasi, atau pembatalan izin membuat ujian belum dimulai.
@@ -57,7 +57,7 @@ Semua pengaturan ada di popup yang terbuka saat kamu menekan ikon extension.
 
 Sesi baru tidak menimpa sesi sebelumnya, meskipun identitas dan kode ujiannya sama.
 
-Jika memakai Drive, Google meminta akses Drive penuh untuk alur link folder ini. Orang yang memiliki akses ke folder tujuan dapat melihat file yang dikirim. Untuk mencabut izin, buka **Informasi koneksi Google → Putuskan Google**. Jika pencabutan belum terkonfirmasi, gunakan tautan **Kelola akses Google**. Log dan file yang sudah tersimpan tetap ada.
+Build uji **1.5.0** memakai izin terbatas `drive.file`: akses ke item yang dipilih untuk aplikasi dan file yang dibuatnya. Versi sebelum 1.5.0 masih meminta Drive penuh; izin lama perlu dicabut saat menguji migrasi. Orang yang memiliki akses folder tujuan dapat melihat file yang dikirim. Untuk mencabut izin, buka **Informasi koneksi Google → Putuskan Google**, atau gunakan tautan **Kelola akses Google**. Log dan file yang sudah tersimpan tetap ada. Ikuti [uji migrasi Drive](DRIVE-RECORDING.md#uji-migrasi-drivefile) sebelum memakai build baru untuk ujian sungguhan.
 
 ## Selesai dan simpan hasilnya
 

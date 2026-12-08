@@ -82,7 +82,9 @@ async function driveCheck(message) {
   await api.storage.local.set({ "uts:drive-draft": folder.link, [DRIVE_HEALTH]: { state: "checking", message: t("drive.checking") } });
   try {
     if (platform.family === "firefox" && !await api.permissions.contains({ data_collection: DRIVE_DATA })) throw new Error(t("drive.firefoxConsent"));
-    try { await drive.token(); } catch { await drive.connect({ requestConsent: false }); }
+    // Pasting a link does not grant drive.file access. Always have Google
+    // confirm this exact folder before enabling or changing the destination.
+    await drive.connect({ requestConsent: false, folder });
     const checked = await drive.checkFolder(folder);
     await api.storage.local.set({ [DRIVE_SETTINGS]: { enabled: true, folder: checked, consent_at: new Date().toISOString() }, [DRIVE_HEALTH]: { state: "ready", message: t("drive.connected", checked.name) } });
     await mediaCall("pump", { retry: true });

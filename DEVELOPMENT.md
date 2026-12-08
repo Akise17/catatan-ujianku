@@ -21,6 +21,8 @@ Target runtime adalah Chrome desktop 120+ dan Firefox desktop 140+. Source dituj
 
 ## Menyiapkan Google Drive
 
+Build uji 1.5.0 memakai drive.file dan Google Picker bawaan alur OAuth. Gunakan project/client uji dengan Google Drive API dan Google Picker API aktif; deklarasikan hanya drive.file. Setelah login, pengguna memilih folder sesuai link. Tidak ada API key Picker, backend atau remote script di extension. Lakukan [uji migrasi](DRIVE-RECORDING.md#uji-migrasi-drivefile) sebelum perubahan Production.
+
 Tanpa konfigurasi OAuth, fitur lokal tetap dapat digunakan. Untuk paket dengan Drive, ikuti [setup OAuth](DRIVE-RECORDING.md#konfigurasi-oauth-pengelola), lalu salin `.env.example` menjadi `.env` di root project.
 
 ```dotenv

@@ -16,7 +16,7 @@ const reply = (value, status = 200) => new Response(JSON.stringify(value), { sta
 
 async function server() {
   const api = fakeChrome();
-  await api.storage.session.set({ "uts:drive-token": { access_token: "TEST-ONLY", expires_at: Date.now() + 3600000 } });
+  await api.storage.session.set({ "uts:drive-token": { access_token: "TEST-ONLY", expires_at: Date.now() + 3600000, scope: "https://www.googleapis.com/auth/drive.file" } });
   const remote = new Map([[root.id, metadata(root.id, root.name, "myDrive")]]);
   const calls = [], uploaded = [];
   const state = { generated: 0, creates: 0, searches: 0, offline: false, loseAck: false, conflict: false, uploadFail: null, listPages: null };

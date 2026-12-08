@@ -2,7 +2,7 @@ import { t } from "./i18n.js";
 // OAuth hanya menyimpan access token sementara di storage.session.
 export const DRIVE_SETTINGS = "uts:drive";
 const TOKEN_KEY = "uts:drive-token";
-export const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive";
+export const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 export const DRIVE_DATA = ["personallyIdentifyingInfo", "browsingActivity", "websiteActivity", "websiteContent"];
 const API = "https://www.googleapis.com/drive/v3";
 const UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";
@@ -44,29 +44,53 @@ export class DriveClient {
   async token() {
     const value = (await this.api.storage.session.get(TOKEN_KEY))[TOKEN_KEY];
     if (!value || value.expires_at <= this.now() + 60000) throw new Error(t("drive.reconnect"));
+    // Legacy full-Drive tokens must never reach the API after downscoping.
+    // Keep them locally available for the explicit Disconnect/revocation action.
+    if (value.scope !== DRIVE_SCOPE) throw new Error(t("drive.narrowReconnect"));
     return value.access_token;
   }
-  async connect({ requestConsent = true } = {}) {
+  async connect({ requestConsent = true, folder } = {}) {
     if (this.revoking) await this.revoking;
     const clientId = this.config.drive?.[this.family]?.clientId?.trim();
     if (!clientId || !clientId.endsWith(".apps.googleusercontent.com")) throw new Error(t("drive.clientMissing"));
+    if (!folder?.id || !/^[\w-]{3,200}$/.test(folder.id)) throw new Error(t("drive.folderLink"));
     if (requestConsent && this.family === "firefox" && !await this.api.permissions.request({ data_collection: DRIVE_DATA })) throw new Error(t("drive.denied"));
     const redirect = oauthRedirect(this.api, this.family, this.config);
     const state = this.uuid();
     const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
-    for (const [key, val] of Object.entries({ client_id: clientId, redirect_uri: redirect, response_type: "token", scope: DRIVE_SCOPE, state, prompt: "select_account" })) url.searchParams.set(key, val);
+    // Google's browser-based desktop Picker grants access to the selected item
+    // during OAuth. No remote JavaScript or developer-hosted token relay is used.
+    // https://developers.google.com/workspace/drive/picker/guides/desktop-mobile-picker
+    for (const [key, val] of Object.entries({
+      client_id: clientId, redirect_uri: redirect, response_type: "token", scope: DRIVE_SCOPE, state,
+      prompt: "consent select_account", include_granted_scopes: "false", trigger_onepick: "true",
+      file_ids: folder.id, mimetypes: "application/vnd.google-apps.folder", allow_folder_selection: "true", allow_multiple: "false"
+    })) url.searchParams.set(key, val);
     let result;
     try { result = await this.api.identity.launchWebAuthFlow({ url: url.href, interactive: true }); }
     catch { throw new Error(t("drive.oauthFailed", redirect)); }
-    const returned = new URL(result);
+    let returned;
+    try { returned = new URL(result); } catch { throw new Error(t("drive.oauthMismatch")); }
     const expected = new URL(redirect);
-    const params = new URLSearchParams(returned.hash.slice(1));
-    if (returned.origin !== expected.origin || returned.pathname !== expected.pathname || params.get("state") !== state) throw new Error(t("drive.oauthMismatch"));
-    if (params.get("error")) throw new Error(t("drive.noPermission"));
-    const token = params.get("access_token");
-    const expires = Number(params.get("expires_in"));
-    if (!token || !Number.isFinite(expires) || expires <= 60 || params.get("token_type")?.toLowerCase() !== "bearer" || !params.get("scope")?.split(" ").includes(DRIVE_SCOPE)) throw new Error(t("drive.noToken"));
-    await this.api.storage.session.set({ [TOKEN_KEY]: { access_token: token, expires_at: this.now() + expires * 1000 } });
+    const fragment = new URLSearchParams(returned.hash.slice(1));
+    // Picker metadata may be in the query while the implicit token is in the
+    // fragment. Reject duplicate security parameters rather than trusting one.
+    const param = name => {
+      const values = [...returned.searchParams.getAll(name), ...fragment.getAll(name)];
+      if (values.length > 1) throw new Error(t("drive.oauthMismatch"));
+      return values[0] || null;
+    };
+    if (returned.origin !== expected.origin || returned.pathname !== expected.pathname || param("state") !== state) throw new Error(t("drive.oauthMismatch"));
+    if (param("error")) throw new Error(t("drive.noPermission"));
+    const token = param("access_token");
+    const expires = Number(param("expires_in"));
+    const scopes = param("scope")?.trim().split(/\s+/);
+    if (!scopes?.length || scopes.some(scope => scope !== DRIVE_SCOPE)) throw new Error(t("drive.narrowReconnect"));
+    if (!token || !Number.isFinite(expires) || expires <= 60 || param("token_type")?.toLowerCase() !== "bearer") throw new Error(t("drive.noToken"));
+    // Failing closed also covers cancellation and a provider ignoring Picker
+    // parameters: a token alone is not confirmation of a folder selection.
+    if (param("picked_file_ids") !== folder.id) throw new Error(t("drive.pickerRequired"));
+    await this.api.storage.session.set({ [TOKEN_KEY]: { access_token: token, expires_at: this.now() + expires * 1000, scope: DRIVE_SCOPE } });
   }
   async disconnect() { await this.api.storage.session.remove(TOKEN_KEY); }
   revokeAccess() {

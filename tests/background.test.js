@@ -31,18 +31,19 @@ test("Disconnect popup mencabut Google tanpa menghentikan sesi; token host hanya
 
 test("menunggu koneksi Google tidak menahan tombol selesai ujian", async () => {
   const chrome = fakeChrome(); globalThis.chrome = chrome;
+  const previousClient = CONFIG.drive.chrome.clientId;
+  CONFIG.drive.chrome.clientId = "test.apps.googleusercontent.com";
   let release;
   try {
     await import("../extension/background.js?drive-does-not-block-exam");
     const request = message => new Promise(resolve => chrome.runtime.onMessage.listeners[0](message, { id: chrome.runtime.id, url: chrome.runtime.getURL("popup.html") }, resolve));
     assert.equal((await request({ type: "START", identity, consent: true, networkNoticeVersion: AI_NOTICE_VERSION })).ok, true);
-    const get = chrome.storage.session.get.bind(chrome.storage.session);
     let entered;
     const tokenRequested = new Promise(resolve => { entered = resolve; });
-    chrome.storage.session.get = async key => {
-      if (key === "uts:drive-token") { await new Promise(resolve => { release = resolve; entered(); }); chrome.storage.session.get = get; }
-      return get(key);
-    };
+    chrome.identity = { getRedirectURL: () => "https://test.chromiumapp.org/", launchWebAuthFlow: async () => {
+      await new Promise(resolve => { release = resolve; entered(); });
+      throw Error("User cancelled Google picker");
+    } };
     const connecting = request({ type: "DRIVE_CHECK", link: "https://drive.google.com/drive/folders/dummy-folder", consent: true });
     await Promise.race([tokenRequested, connecting.then(result => { throw Error("Connection ended before token lookup: " + JSON.stringify(result)); })]);
     assert.equal(typeof release, "function");
@@ -52,7 +53,7 @@ test("menunggu koneksi Google tidak menahan tombol selesai ujian", async () => {
       assert.equal(ended.ok, true); assert.equal(chrome.downloadMap.size, 2);
     } finally { clearTimeout(timer); release(); }
     await connecting;
-  } finally { release?.(); delete globalThis.chrome; }
+  } finally { release?.(); CONFIG.drive.chrome.clientId = previousClient; delete globalThis.chrome; }
 });
 
 test("listener MV3: pesan popup, tab aktif, navigasi teredaksi, fokus, alarm, selesai dan download", async () => {
