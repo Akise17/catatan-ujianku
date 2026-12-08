@@ -1,14 +1,14 @@
 # Bahan review migrasi Google Drive
 
-**9 Desember 2026 — build uji 1.5.0.** Reviewer meminta migrasi dari full Drive ke `drive.file` dalam email 8 Desember. Source sekarang meminta hanya `https://www.googleapis.com/auth/drive.file` dan membuka Google Picker pada login. Paket belum diterbitkan ke Store, konfigurasi Cloud belum diubah oleh perubahan source, dan keberhasilan OAuth/upload Google nyata belum dikonfirmasi.
+**9 Desember 2026 — build uji 1.5.1.** Reviewer meminta migrasi dari full Drive ke `drive.file` dalam email 8 Desember. Source sekarang meminta hanya `https://www.googleapis.com/auth/drive.file` dan memakai Google Picker untuk akses folder baru. Paket belum diterbitkan ke Store, konfigurasi Cloud belum diubah oleh perubahan source, dan keberhasilan OAuth/upload Google nyata belum dikonfirmasi.
 
 Branding telah disetujui. Homepage dan branding berstatus complete pada pemeriksaan Console 7 Desember; privacy, fungsi, kesesuaian data, minimum scope dan persyaratan tambahan masih direview. Persetujuan branding bukan persetujuan full Drive.
 
 ## Alur baru yang harus diuji
 
 1. Masukkan link folder writable pada popup dan tekan Check connection.
-2. Google meminta `drive.file`, membuka Picker yang diarahkan ke ID folder tersebut. Pengguna memilih folder yang sama; pembatalan atau pilihan lain tidak mengaktifkan tujuan baru.
-3. Extension memvalidasi state, callback, scope yang dikembalikan dan `picked_file_ids`. Token lama/luas tidak dipakai oleh build baru. Google tidak mengembalikan pilihan yang cocok berarti koneksi gagal, tanpa fallback full Drive.
+2. Google meminta `drive.file`, membuka Picker. Pengguna menempel URL folder dosen pada pencarian Picker atau membuka Shared with me, lalu memilih folder yang sama dan menekan Insert; pembatalan atau pilihan lain tidak mengaktifkan tujuan baru.
+3. Pada pemilihan baru, extension memvalidasi state, callback, scope yang dikembalikan dan `picked_file_ids`. Token lama/luas tidak dipakai oleh build baru. Google tidak mengembalikan pilihan yang cocok berarti koneksi gagal, tanpa fallback full Drive.
 4. Drive API memeriksa metadata folder dan `canAddChildren`.
 5. Saat sesi dummy berakhir, file JSON/CSV/WebM masuk antrean lokal lalu dikirim ke subfolder Nama - ID. File app-created dapat dipakai untuk verifikasi dan retry; file/folder lain yang belum diotorisasi tidak diasumsikan terlihat dengan drive.file.
 
@@ -29,7 +29,7 @@ flowchart LR
   D --> F[Subfolder Nama - ID]
 ```
 
-Picker dibuka melalui parameter OAuth resmi `trigger_onepick`, `file_ids`, filter MIME folder dan `allow_folder_selection`. Tidak ada JavaScript remote yang dimuat oleh extension, halaman relay token, API key baru, backend pengembang atau client secret. Callback tetap milik identity API Chrome/Firefox. Kompatibilitas Picker dengan response_type=token pada client yang dipakai harus diuji pada Google nyata; unit test provider simulasi bukan bukti itu.
+Picker dibuka melalui parameter OAuth resmi `trigger_onepick`, filter MIME folder dan `allow_folder_selection`. Tidak ada JavaScript remote yang dimuat oleh extension, halaman relay token, API key baru, backend pengembang atau client secret. Callback tetap milik identity API Chrome/Firefox. Pada pemeriksaan UI 9 Desember, file_ids mengarahkan Picker ke isi folder kosong. Tanpa parameter itu, menempel URL pada pencarian menampilkan folder bersama yang terpilih dan tombol Sisipkan. Tombol pemberian akses belum ditekan; callback/token dan upload Google nyata belum dikonfirmasi. Koneksi valid diperiksa ulang lewat API tanpa Picker; login untuk folder terkonfirmasi hanya membuka Picker kembali bila akses item tidak tersedia.
 
 Metadata yang dibaca: ID/nama/jenis/status folder, kemampuan menambahkan file, parent, ID/ukuran file dan progres upload. Tidak memindai isi Drive lain atau membaca dokumen lain. Token sementara tidak diekspor, tidak ada refresh token. Catatan/video hanya dikirim setelah ujian berakhir jika Drive diaktifkan. Anggota folder tujuan dapat mengakses file.
 

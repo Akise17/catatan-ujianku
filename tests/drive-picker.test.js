@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DriveClient, DRIVE_SCOPE, oauthRedirect, parseFolderLink } from "../extension/lib/drive.js";
+import { DriveClient, DRIVE_SCOPE, DRIVE_SETTINGS, oauthRedirect, parseFolderLink } from "../extension/lib/drive.js";
 import { fakeChrome } from "./fake-chrome.js";
 
 const folder = parseFolderLink("https://drive.google.com/drive/folders/exam_folder?resourcekey=resource_key");
@@ -32,7 +32,7 @@ for (const family of ["chrome", "firefox"]) {
     assert.equal(url.searchParams.get("include_granted_scopes"), "false");
     assert.equal(url.searchParams.get("trigger_onepick"), "true");
     assert.ok(url.searchParams.get("prompt").split(" ").includes("consent"));
-    assert.equal(url.searchParams.get("file_ids"), folder.id);
+    assert.equal(url.searchParams.has("file_ids"), false, "must select the folder itself, not open its empty contents");
     assert.equal(url.searchParams.get("allow_folder_selection"), "true");
     assert.equal(url.searchParams.get("allow_multiple"), "false");
     assert.equal(url.searchParams.get("mimetypes"), "application/vnd.google-apps.folder");
@@ -123,3 +123,72 @@ test("Picker cancellation or unsupported provider preserves the previous queued 
   assert.deepEqual(await api.storage.local.get(null), before);
   assert.equal((await api.storage.session.get(tokenKey))[tokenKey], undefined);
 });
+
+const folderResponse = () => new Response(JSON.stringify({ id: folder.id, name: "Shared examiner folder", mimeType: "application/vnd.google-apps.folder", capabilities: { canAddChildren: true } }));
+
+test("an authorized shared folder is checked and reused without reopening Google Picker", async () => {
+  const { api, drive, request } = fixture();
+  await api.storage.session.set({ [tokenKey]: { access_token: "CURRENT-NARROW", scope: DRIVE_SCOPE, expires_at: Date.now() + 3600000 } });
+  let requests = 0;
+  drive.fetcher = async (url, init) => {
+    requests++; assert.equal(init.headers.Authorization, "Bearer CURRENT-NARROW");
+    assert.equal(new URL(url).pathname, `/drive/v3/files/${folder.id}`);
+    assert.equal(init.headers["X-Goog-Drive-Resource-Keys"], `${folder.id}/${folder.resourceKey}`);
+    return folderResponse();
+  };
+  assert.equal((await drive.connectFolder(folder)).name, "Shared examiner folder");
+  assert.equal(requests, 1); assert.equal(request(), undefined);
+});
+
+test("expired token for a previously confirmed folder requests only a new narrow token, without Picker", async () => {
+  const { api, drive, request } = fixture("chrome", url => {
+    const hash = new URLSearchParams(url.hash.slice(1)); hash.delete("picked_file_ids"); url.hash = hash.toString(); return url;
+  });
+  await api.storage.local.set({ [DRIVE_SETTINGS]: { enabled: true, scope: DRIVE_SCOPE, folder } });
+  drive.fetcher = async () => folderResponse();
+  assert.equal((await drive.connectFolder(folder)).id, folder.id);
+  assert.equal(request().searchParams.get("scope"), DRIVE_SCOPE);
+  assert.equal(request().searchParams.has("trigger_onepick"), false);
+  assert.equal(request().searchParams.has("file_ids"), false);
+});
+
+test("an unconfirmed folder requires Picker even when an old local destination exists", async () => {
+  const { api, drive, request } = fixture();
+  await api.storage.local.set({ [DRIVE_SETTINGS]: { enabled: true, folder } });
+  drive.fetcher = async () => folderResponse();
+  assert.equal((await drive.connectFolder(folder)).id, folder.id);
+  assert.equal(request().searchParams.get("trigger_onepick"), "true");
+  assert.equal(request().searchParams.has("file_ids"), false);
+});
+
+test("a revoked or unavailable folder prompts once for selection before rechecking API access", async () => {
+  const { api, drive } = fixture();
+  await api.storage.session.set({ [tokenKey]: { access_token: "CURRENT-NARROW", scope: DRIVE_SCOPE, expires_at: Date.now() + 3600000 } });
+  let reads = 0, pickerCalls = 0;
+  const launch = api.identity.launchWebAuthFlow;
+  api.identity.launchWebAuthFlow = options => { pickerCalls++; return launch(options); };
+  drive.fetcher = async () => ++reads === 1 ? new Response("{}", { status: 404 }) : folderResponse();
+  assert.equal((await drive.connectFolder(folder)).id, folder.id);
+  assert.equal(pickerCalls, 1); assert.equal(reads, 2);
+});
+
+for (const kind of ["offline", "disabled API", "viewer", "still unavailable"]) {
+  test(`${kind} is reported without repeatedly opening Picker or altering saved queues`, async () => {
+    const { api, drive } = fixture();
+    await api.storage.session.set({ [tokenKey]: { access_token: "CURRENT-NARROW", scope: DRIVE_SCOPE, expires_at: Date.now() + 3600000 } });
+    await api.storage.local.set({ queue: [{ id: "keep", offset: 10 }] });
+    const before = await api.storage.local.get(null);
+    let pickerCalls = 0;
+    const launch = api.identity.launchWebAuthFlow;
+    api.identity.launchWebAuthFlow = options => { pickerCalls++; return launch(options); };
+    drive.fetcher = async () => {
+      if (kind === "offline") throw Error("Offline");
+      if (kind === "disabled API") return new Response(JSON.stringify({ error: { details: [{ reason: "SERVICE_DISABLED" }] } }), { status: 403 });
+      if (kind === "viewer") return new Response(JSON.stringify({ id: folder.id, mimeType: "application/vnd.google-apps.folder", capabilities: { canAddChildren: false } }));
+      return new Response("{}", { status: 404 });
+    };
+    await assert.rejects(drive.connectFolder(folder));
+    assert.equal(pickerCalls, kind === "still unavailable" ? 1 : 0);
+    assert.deepEqual(await api.storage.local.get(null), before);
+  });
+}

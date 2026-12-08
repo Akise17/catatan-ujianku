@@ -49,7 +49,7 @@ export class DriveClient {
     if (value.scope !== DRIVE_SCOPE) throw new Error(t("drive.narrowReconnect"));
     return value.access_token;
   }
-  async connect({ requestConsent = true, folder } = {}) {
+  async connect({ requestConsent = true, folder, pickFolder = true } = {}) {
     if (this.revoking) await this.revoking;
     const clientId = this.config.drive?.[this.family]?.clientId?.trim();
     if (!clientId || !clientId.endsWith(".apps.googleusercontent.com")) throw new Error(t("drive.clientMissing"));
@@ -63,9 +63,14 @@ export class DriveClient {
     // https://developers.google.com/workspace/drive/picker/guides/desktop-mobile-picker
     for (const [key, val] of Object.entries({
       client_id: clientId, redirect_uri: redirect, response_type: "token", scope: DRIVE_SCOPE, state,
-      prompt: "consent select_account", include_granted_scopes: "false", trigger_onepick: "true",
-      file_ids: folder.id, mimetypes: "application/vnd.google-apps.folder", allow_folder_selection: "true", allow_multiple: "false"
+      prompt: pickFolder ? "consent select_account" : "select_account", include_granted_scopes: "false"
     })) url.searchParams.set(key, val);
+    if (pickFolder) {
+      // file_ids=<folder> opens its CONTENTS in Google's OAuth Picker. An
+      // empty destination then has nothing to select. Let the user select the
+      // folder itself via Shared with me or by pasting its link in search.
+      for (const [key, val] of Object.entries({ trigger_onepick: "true", mimetypes: "application/vnd.google-apps.folder", allow_folder_selection: "true", allow_multiple: "false" })) url.searchParams.set(key, val);
+    }
     let result;
     try { result = await this.api.identity.launchWebAuthFlow({ url: url.href, interactive: true }); }
     catch { throw new Error(t("drive.oauthFailed", redirect)); }
@@ -89,8 +94,28 @@ export class DriveClient {
     if (!token || !Number.isFinite(expires) || expires <= 60 || param("token_type")?.toLowerCase() !== "bearer") throw new Error(t("drive.noToken"));
     // Failing closed also covers cancellation and a provider ignoring Picker
     // parameters: a token alone is not confirmation of a folder selection.
-    if (param("picked_file_ids") !== folder.id) throw new Error(t("drive.pickerRequired"));
+    if (pickFolder && param("picked_file_ids") !== folder.id) throw new Error(t("drive.pickerRequired"));
     await this.api.storage.session.set({ [TOKEN_KEY]: { access_token: token, expires_at: this.now() + expires * 1000, scope: DRIVE_SCOPE } });
+  }
+  async connectFolder(folder, { requestConsent = true } = {}) {
+    let hasToken = false, picked = false;
+    try { await this.token(); hasToken = true; } catch { /* Authenticate below. */ }
+    if (!hasToken) {
+      const previous = (await this.api.storage.local.get(DRIVE_SETTINGS))[DRIVE_SETTINGS];
+      // A new token for an already-authorized destination need not reopen the
+      // Picker. The API must still confirm drive.file access and writability.
+      const known = previous?.scope === DRIVE_SCOPE && previous.folder?.id === folder.id;
+      await this.connect({ folder, requestConsent, pickFolder: !known });
+      picked = !known;
+    }
+    try { return await this.checkFolder(folder); }
+    catch (error) {
+      if (picked || error.code !== "DRIVE_FOLDER_AUTHORIZATION_REQUIRED") throw error;
+      // Permission may have been revoked or this may be a different Google
+      // account. Ask once for this folder; never silently widen the scope.
+      await this.connect({ folder, requestConsent, pickFolder: true });
+      return this.checkFolder(folder);
+    }
   }
   async disconnect() { await this.api.storage.session.remove(TOKEN_KEY); }
   revokeAccess() {
@@ -164,7 +189,9 @@ export class DriveClient {
     }
     // Jangan salin message/metadata mentah Google: bisa memuat identitas,
     // URL request, atau token. Hanya tampilkan diagnosis dari kode yang dikenal.
-    return new Error(t("drive.httpError", operation, response.status, help));
+    const result = new Error(t("drive.httpError", operation, response.status, help));
+    if (response.status === 404 || has("appNotAuthorizedToFile")) result.code = "DRIVE_FOLDER_AUTHORIZATION_REQUIRED";
+    return result;
   }
   async checkFolder(folder) {
     const url = new URL(`${API}/files/${folder.id}`);

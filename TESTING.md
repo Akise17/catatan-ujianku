@@ -1,5 +1,15 @@
 # Hasil verifikasi
 
+## Folder dosen dan Picker kosong — build uji 1.5.1, 9 Desember 2026
+
+- Diperiksa langsung pada UI Google Picker milik pengguna: `file_ids=<folder>` membuka isi folder yang kosong tanpa tombol memilih folder tersebut. Saat parameter itu dihilangkan, Picker menyediakan **Dibagikan kepada saya** dan pencarian URL. Menempel link tujuan pada pencarian menampilkan folder bersama `test ext` sebagai item terpilih dengan tombol **Sisipkan 1 item**. Tidak menekan tombol pemberian akses dan tidak mengunggah file. Pemeriksaan ini membuktikan pilihan folder bersama tersedia, bukan keberhasilan callback OAuth/upload.
+- Source 1.5.1 menghapus `file_ids`, menjelaskan pemilihan folder dosen di EN/ID, mempertahankan validasi ID pilihan sesuai link, dan memakai ulang akses drive.file yang masih valid. Folder terkonfirmasi dapat login ulang tanpa Picker; Google tetap harus mengonfirmasi akses tulis. Folder yang tidak diotorisasi meminta Picker satu kali, tanpa loop pada error jaringan/API/Viewer.
+- **141 tes otomatis lulus**, termasuk delapan kasus tambahan untuk penggunaan ulang token, login tanpa Picker, destination lama tanpa marker, akses folder dicabut, offline, API nonaktif, Viewer dan kegagalan setelah pemilihan. Log/antrean tetap tersimpan.
+- **14 pemeriksaan Chrome headless** dan **9 pemeriksaan Firefox native headless** lulus pada build 1.5.1 dan profil sementara macOS. API Google serta pemilih layar pada tes Chrome disimulasikan; Firefox menguji log/tab/heartbeat/ekspor lokal. `web-ext` 10.9.0: **0 error, 1 warning Android**. Paket Chrome, Firefox dan reviewer source berhasil dibuat; **29 file executable** direproduksi identik.
+- `npm run check` dan `git diff --check` lulus. Belum dikonfirmasi: pemberian akses Google, callback/token nyata, upload Google nyata, uji antar-akun dosen/mahasiswa sampai file tersimpan, Shared Drive, serta Windows/Linux.
+
+Artefak lokal: `.build/drive-picker-shared-folder-selected.jpg`, `.build/drive-file-empty-folder-tests.log`, `.build/drive-file-1.5.1-chrome.log`, `.build/drive-file-1.5.1-firefox.log`, `.build/drive-file-1.5.1-lint.json`. Tidak menyimpan URL callback/token Google dalam bukti uji.
+
 ## Migrasi drive.file — build uji 1.5.0, 9 Desember 2026
 
 - **133 tes otomatis lulus**. Kasus baru memeriksa request drive.file saja, parameter Google Picker untuk folder pada Chrome/Firefox, callback query+fragment, state/redirect, pembatalan, folder berbeda, pilihan kosong/multipel, token berizin penuh, token lama, serta pemeliharaan log/antrean setelah kegagalan. Token lama tidak boleh mencapai API; revocation eksplisit masih tersedia.

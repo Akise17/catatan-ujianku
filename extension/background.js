@@ -4,7 +4,7 @@ import { HEARTBEAT, Recorder } from "./lib/recorder.js";
 import { windowTypesFor } from "./lib/privacy.js";
 import { getPlatform } from "./lib/platform.js";
 import { AI_NOTICE_VERSION, aiRequestFilter } from "./lib/ai-services.js";
-import { DriveClient, DRIVE_SETTINGS, DRIVE_DATA, parseFolderLink } from "./lib/drive.js";
+import { DriveClient, DRIVE_SCOPE, DRIVE_SETTINGS, DRIVE_DATA, parseFolderLink } from "./lib/drive.js";
 import { MediaService } from "./lib/media-service.js";
 import { MediaStore } from "./lib/media-store.js";
 import { startExam } from "./lib/start-exam.js";
@@ -82,11 +82,8 @@ async function driveCheck(message) {
   await api.storage.local.set({ "uts:drive-draft": folder.link, [DRIVE_HEALTH]: { state: "checking", message: t("drive.checking") } });
   try {
     if (platform.family === "firefox" && !await api.permissions.contains({ data_collection: DRIVE_DATA })) throw new Error(t("drive.firefoxConsent"));
-    // Pasting a link does not grant drive.file access. Always have Google
-    // confirm this exact folder before enabling or changing the destination.
-    await drive.connect({ requestConsent: false, folder });
-    const checked = await drive.checkFolder(folder);
-    await api.storage.local.set({ [DRIVE_SETTINGS]: { enabled: true, folder: checked, consent_at: new Date().toISOString() }, [DRIVE_HEALTH]: { state: "ready", message: t("drive.connected", checked.name) } });
+    const checked = await drive.connectFolder(folder, { requestConsent: false });
+    await api.storage.local.set({ [DRIVE_SETTINGS]: { enabled: true, folder: checked, scope: DRIVE_SCOPE, consent_at: new Date().toISOString() }, [DRIVE_HEALTH]: { state: "ready", message: t("drive.connected", checked.name) } });
     await mediaCall("pump", { retry: true });
   } catch (error) {
     await api.storage.local.set({ [DRIVE_HEALTH]: { state: "error", message: error.message } });
