@@ -1,13 +1,13 @@
 # Bahan review migrasi Google Drive
 
-**9 Desember 2026 — build uji 1.5.1.** Reviewer meminta migrasi dari full Drive ke `drive.file` dalam email 8 Desember. Source sekarang meminta hanya `https://www.googleapis.com/auth/drive.file` dan memakai Google Picker untuk akses folder baru. Paket belum diterbitkan ke Store, konfigurasi Cloud belum diubah oleh perubahan source, dan keberhasilan OAuth/upload Google nyata belum dikonfirmasi.
+**9 Desember 2026 — build uji 1.5.2.** Reviewer meminta migrasi dari full Drive ke `drive.file` dalam email 8 Desember. Source sekarang meminta hanya `https://www.googleapis.com/auth/drive.file` dan memakai login biasa sebelum menentukan kebutuhan Picker melalui Drive API. Paket belum diterbitkan ke Store, konfigurasi Cloud belum diubah oleh perubahan source, dan keberhasilan OAuth/upload Google nyata belum dikonfirmasi.
 
 Branding telah disetujui. Homepage dan branding berstatus complete pada pemeriksaan Console 7 Desember; privacy, fungsi, kesesuaian data, minimum scope dan persyaratan tambahan masih direview. Persetujuan branding bukan persetujuan full Drive.
 
 ## Alur baru yang harus diuji
 
 1. Masukkan link folder writable pada popup dan tekan Check connection.
-2. Google meminta `drive.file`, membuka Picker. Pengguna menempel URL folder dosen pada pencarian Picker atau membuka Shared with me, lalu memilih folder yang sama dan menekan Insert; pembatalan atau pilihan lain tidak mengaktifkan tujuan baru.
+2. Google login biasa meminta hanya `drive.file`. Extension memeriksa akses tulis folder dengan token itu. Jika folder belum diotorisasi untuk aplikasi, Google Picker baru dibuka. Pengguna menempel URL folder dosen pada pencarian Picker atau membuka Shared with me, lalu memilih folder yang sama dan menekan Insert; pembatalan atau pilihan lain tidak mengaktifkan tujuan baru.
 3. Pada pemilihan baru, extension memvalidasi state, callback, scope yang dikembalikan dan `picked_file_ids`. Token lama/luas tidak dipakai oleh build baru. Google tidak mengembalikan pilihan yang cocok berarti koneksi gagal, tanpa fallback full Drive.
 4. Drive API memeriksa metadata folder dan `canAddChildren`.
 5. Saat sesi dummy berakhir, file JSON/CSV/WebM masuk antrean lokal lalu dikirim ke subfolder Nama - ID. File app-created dapat dipakai untuk verifikasi dan retry; file/folder lain yang belum diotorisasi tidak diasumsikan terlihat dengan drive.file.

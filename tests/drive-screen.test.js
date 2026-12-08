@@ -354,19 +354,19 @@ test("finalisasi metadata video gagal: stream tetap berhenti, log menyatakan int
   assert.match(screen.error.message, /Finalisasi video gagal/);
 });
 
-test("kegagalan OAuth menunjukkan redirect URI persis yang dikirim, tanpa membocorkan error/token mentah", async () => {
+test("kegagalan callback OAuth yang dikenali menunjukkan redirect persis yang dikirim", async () => {
   const api = fakeChrome();
   const redirect = "https://abcdefghijklmnopabcdefghijklmnop.chromiumapp.org/";
   let requested;
   api.identity = { getRedirectURL: () => redirect, launchWebAuthFlow: async ({ url }) => {
     requested = new URL(url).searchParams.get("redirect_uri");
-    throw new Error("Provider error with access_token=PRIVATE_SENTINEL");
+    throw new Error("Did not redirect to the right URL.");
   } };
   const settings = { drive: { chrome: { clientId: "test-client.apps.googleusercontent.com", redirectUri: "" } } };
   const drive = new DriveClient(api, settings, "chrome");
   await assert.rejects(drive.connect({ folder }), error => {
     assert.match(error.message, /Authorized redirect URIs/);
-    assert.match(error.message, /redirect_uri_mismatch/);
+    assert.equal(error.code, "OAUTH_CALLBACK_MISMATCH");
     assert.ok(error.message.includes(redirect));
     assert.doesNotMatch(error.message, /PRIVATE_SENTINEL|access_token=/);
     return true;

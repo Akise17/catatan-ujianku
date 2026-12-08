@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DriveClient, DRIVE_SCOPE, DRIVE_SETTINGS, oauthRedirect, parseFolderLink } from "../extension/lib/drive.js";
+import { DriveClient, DRIVE_SCOPE, DRIVE_SETTINGS, oauthRedirect, oauthLaunchFailure, parseFolderLink } from "../extension/lib/drive.js";
+import { setLanguage } from "../extension/lib/i18n.js";
 import { fakeChrome } from "./fake-chrome.js";
 
 const folder = parseFolderLink("https://drive.google.com/drive/folders/exam_folder?resourcekey=resource_key");
@@ -15,7 +16,9 @@ function fixture(family = "chrome", reply = value => value) {
       assert.equal(interactive, true);
       requested = new URL(url);
       const result = new URL(requested.searchParams.get("redirect_uri"));
-      result.hash = new URLSearchParams({ state: requested.searchParams.get("state"), access_token: "DUMMY-TOKEN", expires_in: "3600", token_type: "Bearer", scope: DRIVE_SCOPE, picked_file_ids: folder.id }).toString();
+      const params = new URLSearchParams({ state: requested.searchParams.get("state"), access_token: "DUMMY-TOKEN", expires_in: "3600", token_type: "Bearer", scope: DRIVE_SCOPE });
+      if (requested.searchParams.get("trigger_onepick") === "true") params.set("picked_file_ids", folder.id);
+      result.hash = params.toString();
       return reply(result).href;
     }
   };
@@ -152,13 +155,36 @@ test("expired token for a previously confirmed folder requests only a new narrow
   assert.equal(request().searchParams.has("file_ids"), false);
 });
 
-test("an unconfirmed folder requires Picker even when an old local destination exists", async () => {
+test("sign-in comes before folder authorization; a previously ungranted folder then requires Picker", async () => {
   const { api, drive, request } = fixture();
   await api.storage.local.set({ [DRIVE_SETTINGS]: { enabled: true, folder } });
-  drive.fetcher = async () => folderResponse();
+  let reads = 0;
+  const modes = [], launch = api.identity.launchWebAuthFlow;
+  api.identity.launchWebAuthFlow = options => {
+    const params = new URL(options.url).searchParams;
+    modes.push(params.get("trigger_onepick") === "true");
+    assert.equal(params.get("scope"), DRIVE_SCOPE);
+    if (modes.length === 1) {
+      assert.equal(params.get("prompt"), "select_account");
+      assert.equal(params.get("response_type"), "token");
+      for (const name of ["file_ids", "mimetypes", "allow_folder_selection", "allow_multiple"]) assert.equal(params.has(name), false);
+    }
+    return launch(options);
+  };
+  drive.fetcher = async () => ++reads === 1 ? new Response("{}", { status: 404 }) : folderResponse();
   assert.equal((await drive.connectFolder(folder)).id, folder.id);
+  assert.deepEqual(modes, [false, true]);
   assert.equal(request().searchParams.get("trigger_onepick"), "true");
   assert.equal(request().searchParams.has("file_ids"), false);
+});
+
+test("normal sign-in can reuse a Google-authorized shared folder even without a local destination marker", async () => {
+  const { drive, request } = fixture();
+  drive.fetcher = async () => folderResponse();
+  assert.equal((await drive.connectFolder(folder)).id, folder.id);
+  assert.equal(request().searchParams.get("prompt"), "select_account");
+  assert.equal(request().searchParams.has("trigger_onepick"), false);
+  assert.equal(request().searchParams.get("scope"), DRIVE_SCOPE);
 });
 
 test("a revoked or unavailable folder prompts once for selection before rechecking API access", async () => {
@@ -192,3 +218,37 @@ for (const kind of ["offline", "disabled API", "viewer", "still unavailable"]) {
     assert.deepEqual(await api.storage.local.get(null), before);
   });
 }
+
+test("browser OAuth failures distinguish cancellation, loading, window and callback errors without inventing a redirect problem", () => {
+  setLanguage("en");
+  const redirect = "https://dummy.chromiumapp.org/";
+  for (const [message, code] of [
+    ["The user did not approve access.", "OAUTH_NOT_COMPLETED"],
+    ["Only one web auth flow is allowed at a time.", "OAUTH_IN_PROGRESS"],
+    ["Authorization page could not be loaded.", "OAUTH_PAGE_LOAD_FAILED"],
+    ["Authorization page load timed out.", "OAUTH_TIMED_OUT"],
+    ["Couldn't create a browser window to display an authorization page.", "OAUTH_WINDOW_FAILED"],
+    ["Did not redirect to the right URL.", "OAUTH_CALLBACK_MISMATCH"],
+    ["Identity API is disabled in incognito windows.", "OAUTH_PRIVATE_WINDOW"],
+    ["The browser context has been shut down", "OAUTH_BROWSER_RESTARTED"]
+  ]) {
+    const error = oauthLaunchFailure(new Error(message), redirect);
+    assert.equal(error.code, code); assert.ok(error.message.endsWith(`[${code}]`));
+    assert.equal(error.message.includes(redirect), code === "OAUTH_CALLBACK_MISMATCH");
+    assert.doesNotMatch(error.message, /redirect_uri_mismatch/);
+  }
+});
+
+test("unrecognized OAuth exceptions never expose provider text, tokens, URLs or account data", async () => {
+  const { api, drive } = fixture();
+  api.identity.launchWebAuthFlow = async () => { throw Error("PRIVATE-SENTINEL access_token=SECRET https://private.invalid/ user@private.invalid"); };
+  await assert.rejects(drive.connect({ folder }), error => {
+    assert.equal(error.code, "OAUTH_FAILED");
+    assert.doesNotMatch(error.message, /PRIVATE-SENTINEL|SECRET|private.invalid|redirect_uri_mismatch|Authorized redirect URIs/);
+    return true;
+  });
+  assert.equal((await api.storage.session.get(tokenKey))[tokenKey], undefined);
+  setLanguage("id");
+  assert.match(oauthLaunchFailure(Error("Only one web auth flow is allowed at a time.")).message, /Masih ada login Google lain/);
+  setLanguage("en");
+});

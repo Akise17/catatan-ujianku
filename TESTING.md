@@ -1,5 +1,16 @@
 # Hasil verifikasi
 
+## Login dahulu, Picker bila diperlukan — build uji 1.5.2, 9 Desember 2026
+
+- Mempertahankan `drive.file`. Tanpa token valid, login Google biasa dijalankan dahulu, kemudian Drive API memeriksa folder. Hanya folder yang belum tersedia untuk aplikasi memicu Picker satu kali. Error jaringan/API/Viewer tidak memicu loop login. Pesan identity API yang dikenal diterjemahkan ke kode aman EN/ID; error mentah, URL OAuth, token dan akun tidak ditampilkan.
+- **144 tes otomatis lulus**, termasuk login sebelum pemilihan folder, pemakaian ulang akses yang dikonfirmasi Google, penolakan scope luas, validasi callback/pilihan folder, klasifikasi kegagalan browser dan pencegahan kebocoran pesan provider. `npm run check` lulus.
+- **14 pemeriksaan Chrome headless** dan **9 pemeriksaan Firefox native headless** lulus pada profil sementara macOS. Tes Chrome memakai API Google dan pemilih layar simulasi; Firefox memeriksa log/tab/heartbeat serta unduhan JSON/CSV lokal. Hasil ini tidak membuktikan OAuth atau upload Google nyata berhasil.
+- Lint Firefox: **0 error, 1 warning Android** untuk deklarasi data collection pada minimum versi Android. Target distribusi adalah desktop. Paket Chrome ZIP, Firefox unsigned XPI/ZIP dan reviewer source berhasil dibuat; **29 file executable** direproduksi identik.
+- Melalui Chrome pengguna, Client ID hasil build cocok dengan Web client yang diperiksa dan callback unpacked terdaftar. Permintaan OAuth yang sama membuka pemilih akun Google pada tab biasa. Tidak memilih akun atau memberi consent; pembukaan tab biasa bukan uji `identity.launchWebAuthFlow` native.
+- Akses otomatis ke `chrome://extensions` ditolak kebijakan alat browser. Instalasi aktif belum di-reload oleh agen, sehingga penyebab pasti kegagalan login langsung dan perbaikannya pada akun pengguna masih perlu dikonfirmasi setelah reload manual. Google Cloud, Store dan izin akun tidak diubah untuk uji ini.
+
+Artefak lokal: `.build/oauth-1.5.2-tests.log`, `.build/oauth-1.5.2-chrome.log`, `.build/oauth-1.5.2-firefox.log`, `.build/oauth-1.5.2-lint.json`. Paket belum diterbitkan ke Store.
+
 ## Folder dosen dan Picker kosong — build uji 1.5.1, 9 Desember 2026
 
 - Diperiksa langsung pada UI Google Picker milik pengguna: `file_ids=<folder>` membuka isi folder yang kosong tanpa tombol memilih folder tersebut. Saat parameter itu dihilangkan, Picker menyediakan **Dibagikan kepada saya** dan pencarian URL. Menempel link tujuan pada pencarian menampilkan folder bersama `test ext` sebagai item terpilih dengan tombol **Sisipkan 1 item**. Tidak menekan tombol pemberian akses dan tidak mengunggah file. Pemeriksaan ini membuktikan pilihan folder bersama tersedia, bukan keberhasilan callback OAuth/upload.

@@ -9,6 +9,26 @@ const UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";
 const FOLDER_FIELDS = "id,name,mimeType,trashed,parents,resourceKey,capabilities(canAddChildren)";
 export const UPLOAD_CHUNK = 8 * 1024 * 1024; // Kelipatan 256 KiB.
 
+// Browser exceptions can contain URLs or credentials. Match only known static
+// messages, and expose our own translated explanation + diagnostic code.
+const OAUTH_FAILURES = new Map([
+  ["The user did not approve access.", ["OAUTH_NOT_COMPLETED", "drive.oauthNotCompleted"]],
+  ["Only one web auth flow is allowed at a time.", ["OAUTH_IN_PROGRESS", "drive.oauthInProgress"]],
+  ["Authorization page could not be loaded.", ["OAUTH_PAGE_LOAD_FAILED", "drive.oauthPageLoadFailed"]],
+  ["Authorization page load timed out.", ["OAUTH_TIMED_OUT", "drive.oauthTimedOut"]],
+  ["Couldn't create a browser window to display an authorization page.", ["OAUTH_WINDOW_FAILED", "drive.oauthWindowFailed"]],
+  ["Did not redirect to the right URL.", ["OAUTH_CALLBACK_MISMATCH", "drive.oauthCallbackMismatch"]],
+  ["Identity API is disabled in incognito windows.", ["OAUTH_PRIVATE_WINDOW", "drive.oauthPrivateWindow"]],
+  ["The browser context has been shut down", ["OAUTH_BROWSER_RESTARTED", "drive.oauthBrowserRestarted"]]
+]);
+export function oauthLaunchFailure(cause, redirect) {
+  const message = typeof cause === "string" ? cause : cause?.message;
+  const [code, key] = OAUTH_FAILURES.get(message) || ["OAUTH_FAILED", "drive.oauthFailed"];
+  const error = new Error(`${t(key, redirect)} [${code}]`);
+  error.code = code;
+  return error;
+}
+
 export function participantFolderName(identity) {
   const clean = value => typeof value === "string" ? value.normalize("NFC").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/[\\/]/g, "-").replace(/\s+/gu, " ").trim() : "";
   const nama = clean(identity?.nama), nim = clean(identity?.nim);
@@ -73,7 +93,7 @@ export class DriveClient {
     }
     let result;
     try { result = await this.api.identity.launchWebAuthFlow({ url: url.href, interactive: true }); }
-    catch { throw new Error(t("drive.oauthFailed", redirect)); }
+    catch (cause) { throw oauthLaunchFailure(cause, redirect); }
     let returned;
     try { returned = new URL(result); } catch { throw new Error(t("drive.oauthMismatch")); }
     const expected = new URL(redirect);
@@ -98,19 +118,16 @@ export class DriveClient {
     await this.api.storage.session.set({ [TOKEN_KEY]: { access_token: token, expires_at: this.now() + expires * 1000, scope: DRIVE_SCOPE } });
   }
   async connectFolder(folder, { requestConsent = true } = {}) {
-    let hasToken = false, picked = false;
+    let hasToken = false;
     try { await this.token(); hasToken = true; } catch { /* Authenticate below. */ }
     if (!hasToken) {
-      const previous = (await this.api.storage.local.get(DRIVE_SETTINGS))[DRIVE_SETTINGS];
-      // A new token for an already-authorized destination need not reopen the
-      // Picker. The API must still confirm drive.file access and writability.
-      const known = previous?.scope === DRIVE_SCOPE && previous.folder?.id === folder.id;
-      await this.connect({ folder, requestConsent, pickFolder: !known });
-      picked = !known;
+      // Use the same sign-in-first sequence as 1.4.0, with drive.file only.
+      // Don't mix folder selection into the initial authentication request.
+      await this.connect({ folder, requestConsent, pickFolder: false });
     }
     try { return await this.checkFolder(folder); }
     catch (error) {
-      if (picked || error.code !== "DRIVE_FOLDER_AUTHORIZATION_REQUIRED") throw error;
+      if (error.code !== "DRIVE_FOLDER_AUTHORIZATION_REQUIRED") throw error;
       // Permission may have been revoked or this may be a different Google
       // account. Ask once for this folder; never silently widen the scope.
       await this.connect({ folder, requestConsent, pickFolder: true });
