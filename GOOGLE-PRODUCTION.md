@@ -1,6 +1,6 @@
 # Website dan kesiapan Google OAuth Production
 
-**Pembaruan 9 Desember 2026:** Branding sudah approved. Console 7 Desember menunjukkan pengajuan data access diterima dan direview; homepage dan branding complete, lima bagian lain masih in progress. Reviewer mengirim permintaan **drive.file** pada 8 Desember. Build uji **1.5.2** sudah menggunakan drive.file dan Google Picker bawaan OAuth. Ini perubahan source/paket lokal; Cloud Console, pengajuan Google dan paket Store belum diperbarui oleh perubahan source. Uji nyata harus dilakukan sebelum balasan “Confirming narrower scopes”. Lihat [panduan uji](DRIVE-RECORDING.md#uji-migrasi-drivefile) dan [bahan reviewer](GOOGLE-REVIEW.md).
+**Pembaruan 9 Desember 2026:** Branding sudah approved. Console 7 Desember menunjukkan pengajuan data access diterima dan direview; homepage dan branding complete, lima bagian lain masih in progress. Reviewer mengirim permintaan **drive.file** pada 8 Desember. Build uji **1.5.3** sudah menggunakan drive.file dan Google Picker bawaan OAuth. Ini perubahan source/paket lokal; Cloud Console, pengajuan Google dan paket Store belum diperbarui oleh perubahan source. Uji nyata harus dilakukan sebelum balasan “Confirming narrower scopes”. Lihat [panduan uji](DRIVE-RECORDING.md#uji-migrasi-drivefile) dan [bahan reviewer](GOOGLE-REVIEW.md).
 
 Website resmi Catatan Ujianku sekarang **https://catatan-ujianku.jagaiot.com/**. Source statis ada di `docs/`, dengan bahasa EN sebagai default dan ID di `docs/id/`. Hosting tetap menggunakan GitHub Pages; tidak memerlukan server atau backend.
 
@@ -65,7 +65,7 @@ Referensi: [persyaratan brand](https://developers.google.com/identity/protocols/
 
 ## Isi website dan privasi
 
-- Homepage menjelaskan log tab/fokus/request AI, rekaman opsional, Drive opsional, izin terbatas pada build uji 1.5.2 dan izin penuh pada versi lama, serta menautkan instalasi Chrome, panduan Firefox, Privacy, Terms, Support dan Deletion.
+- Homepage menjelaskan log tab/fokus/request AI, rekaman opsional, Drive opsional, izin terbatas pada build uji 1.5.3 dan izin penuh pada versi lama, serta menautkan instalasi Chrome, panduan Firefox, Privacy, Terms, Support dan Deletion.
 - Privacy menjelaskan data yang diakses, penggunaan/penyimpanan/pembagian data Google, token sementara, penerima folder Drive, retensi, Limited Use dan pilihan penghapusan.
 - Batas browser/profile dan request background dijelaskan. Stop sharing menghentikan video; akhir ujian menghentikan pencatatan aktivitas.
 - Kontak EN/ID memakai email publik yang ditentukan pemilik. GitHub Issues hanya untuk laporan non-sensitif.
@@ -75,7 +75,7 @@ Kelengkapan halaman dan tersedianya extension di Store tidak menjamin persetujua
 
 ## Migrasi scope dan review Production
 
-Versi sebelum 1.5.0 meminta restricted scope `https://www.googleapis.com/auth/drive`. Reviewer meminta izin minimum dan menyatakan preferensi UI/alur link bukan dasar pengecualian. Build uji 1.5.2 meminta hanya `https://www.googleapis.com/auth/drive.file`, membuka Picker Google saat akses folder baru diperlukan, dan memerlukan pilihan folder yang sama dengan link. Koneksi yang valid diperiksa lewat API dan dipakai ulang. Token lama dan respons berizin luas ditolak; tidak ada fallback ke scope lama.
+Versi sebelum 1.5.0 meminta restricted scope `https://www.googleapis.com/auth/drive`. Reviewer meminta izin minimum dan menyatakan preferensi UI/alur link bukan dasar pengecualian. Build uji 1.5.3 meminta hanya `https://www.googleapis.com/auth/drive.file`, membuka Picker Google saat akses folder baru diperlukan, dan memerlukan pilihan folder yang sama dengan link. Koneksi yang valid diperiksa lewat API dan dipakai ulang. Token lama dan respons berizin luas ditolak; tidak ada fallback ke scope lama.
 
 Gunakan project/client **uji terpisah** terlebih dahulu. Aktifkan Google Drive API dan Google Picker API; deklarasikan drive.file, daftarkan callback instalasi uji dan masukkan Client ID publik saat build. Tidak perlu API key tambahan, server, client secret atau remote script untuk implementasi Picker OAuth ini. Konfigurasi private .env tidak masuk paket.
 
@@ -87,7 +87,7 @@ Setelah uji nyata berhasil, sesuaikan paket aplikasi, disclosure, Data Access Pr
 
 - [x] Website memakai domain resmi, Privacy/Terms/Support/Deletion tersedia dan branding approved.
 - [x] Full Drive lama dan justifikasi pernah disimpan pada 4 Desember; temuan minimum scope telah diterima melalui email 8 Desember.
-- [x] Source/paket uji 1.5.2 menggunakan drive.file, Picker, dan penolakan token lama.
+- [x] Source/paket uji 1.5.3 menggunakan drive.file, Picker, dan penolakan token lama.
 - [x] Callback Chrome Store dan Firefox telah dikonfirmasi sebelumnya. Instalasi uji lain dapat mempunyai callback berbeda; salin dari popup.
 - [ ] Siapkan project/client uji dengan kedua API aktif dan drive.file saja; konfigurasi Cloud belum disesuaikan oleh perubahan berkas ini.
 - [ ] Uji Google OAuth/Picker/upload/revocation nyata pada Chrome dan Firefox, termasuk folder bersama, retry dan restart.

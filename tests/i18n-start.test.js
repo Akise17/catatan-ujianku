@@ -4,6 +4,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { TRANSLATIONS } from "../extension/lib/translations.js";
 import { t, getLanguage, setLanguage, initializeI18n, LANGUAGE_KEY, translateStored } from "../extension/lib/i18n.js";
 import { startExam } from "../extension/lib/start-exam.js";
+import { COUNTDOWN_KEY, startCountdown } from "../extension/lib/countdown.js";
 import { MediaService } from "../extension/lib/media-service.js";
 import { makeExport } from "../extension/lib/export.js";
 import { CONFIG } from "../extension/config.js";
@@ -81,7 +82,7 @@ async function starting(select) {
     session: id => recorder.session(id), current: () => recorder.current(),
     settings: async () => ({ enabled: false }), token: async () => "TEST", disconnect: async () => {}, notify: async () => {}
   }, { store, select: async () => { selections++; return select(); }, screenOptions: { Recorder: FakeMediaRecorder, estimate: async () => ({}) } });
-  return { recorder, service, store, selections: () => selections, start: (recordScreen = true, args = {}) => startExam(recorder, (action, data) => service.call(action, data), { identity, consent: true, recordScreen, ...args }) };
+  return { recorder, service, store, selections: () => selections, start: (recordScreen = true, args = {}, countdown) => startExam(recorder, (action, data) => service.call(action, data), { identity, consent: true, recordScreen, ...args }, countdown) };
 }
 
 test("window, tab and unverifiable sources are rejected before creating an exam", async () => {
@@ -132,4 +133,51 @@ test("recorder failure after monitor approval closes the attempted session and s
   assert.equal((await flow.recorder.current()).status, "ended");
   assert.equal((await flow.recorder.current()).end_reason, "screen_start_failed");
   assert.equal(stream.track.stopped, true);
+});
+
+test("logs and video wait through 3, 2, 1; screen approval comes before the countdown", async () => {
+  for (const recordScreen of [false, true]) {
+    const flow = await starting(() => streamOf());
+    const api = flow.recorder.chrome, steps = [];
+    await flow.start(recordScreen, {}, () => startCountdown(api, { wait: async ms => {
+      steps.push((await api.storage.session.get(COUNTDOWN_KEY))[COUNTDOWN_KEY].remaining);
+      assert.equal(ms, 1000);
+      assert.equal(api.badge, String(steps.at(-1)));
+      assert.equal(await flow.recorder.current(), null);
+      await flow.recorder.observe("heartbeat");
+      assert.equal((await flow.recorder.index()).session_ids.length, 0);
+      assert.equal(flow.selections(), recordScreen ? 1 : 0);
+      assert.equal(flow.service.phase, recordScreen ? "ready" : "idle");
+      assert.equal((await flow.store.all()).length, 0);
+    } }));
+    assert.deepEqual(steps, [3, 2, 1]);
+    assert.equal((await api.storage.session.get(COUNTDOWN_KEY))[COUNTDOWN_KEY], undefined);
+    assert.equal((await flow.recorder.current()).status, "recording");
+    await flow.service.stop(); await flow.recorder.finish();
+  }
+});
+
+test("screen cancellation or invalid identity never starts the countdown", async () => {
+  const flow = await starting(() => { throw Object.assign(Error("cancelled"), { name: "NotAllowedError" }); });
+  let countdowns = 0;
+  const countdown = async () => { countdowns++; };
+  await assert.rejects(flow.start(true, { consent: false }, countdown));
+  await assert.rejects(flow.start(true, {}, countdown));
+  assert.equal(countdowns, 0); assert.equal(await flow.recorder.current(), null);
+});
+
+test("stopping screen sharing or a countdown failure leaves no exam or running stream", async () => {
+  for (const interrupted of [false, true]) {
+    const stream = streamOf(); const flow = await starting(() => stream);
+    const api = flow.recorder.chrome;
+    await assert.rejects(flow.start(true, {}, () => startCountdown(api, { wait: async () => {
+      if (interrupted) { await flow.service.stop(); return; }
+      throw Error("Countdown interrupted");
+    } })));
+    assert.equal(await flow.recorder.current(), null);
+    assert.equal((await flow.store.all()).length, 0);
+    assert.equal(stream.track.stopped, true);
+    assert.equal((await api.storage.session.get(COUNTDOWN_KEY))[COUNTDOWN_KEY], undefined);
+    assert.equal(api.badge, "");
+  }
 });

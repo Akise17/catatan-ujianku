@@ -139,7 +139,20 @@ assert.equal(await evaluate(`(async()=>{return(await chrome.runtime.sendMessage(
 console.log('cancelled screen permission blocks exam start PASS (picker simulated)');
 await inHost(`navigator.mediaDevices.getDisplayMedia=async()=>{window.testPickerCalls++;return window.fakeCapture('monitor');};`);
 await evaluate(`document.querySelector('#start-form').requestSubmit();`);
+for (const remaining of [3,2,1]) {
+ await waitFor(evaluate, `!document.querySelector('#countdown').hidden && document.querySelector('#countdown-number').textContent==='${remaining}'`);
+ assert.equal(await evaluate(`(async()=>{return(await chrome.runtime.sendMessage({type:'STATUS'})).value.sessions.length;})()`),0,'countdown must precede the first log');
+ assert.equal(await inHost(`(async()=>{const {MediaStore}=await import('./lib/media-store.js');return(await new MediaStore().all()).filter(r=>r.session_id!=='TEST').length;})()`),0,'countdown must precede video recording');
+ assert.equal(await evaluate(`document.querySelector('main').inert`),true);
+ if (remaining===3) {
+  const countdownShot=await page.call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+  await writeFile(`.build/popup-${extensionVersion}-countdown.png`,Buffer.from(countdownShot.data,'base64'));
+ }
+}
 await waitFor(evaluate, `document.querySelector('#status').textContent.includes('Logging active') && document.querySelector('#screen-status').textContent.includes('recording in the background')`);
+assert.equal(await evaluate(`document.querySelector('#countdown').hidden`),true);
+assert.equal(await evaluate(`document.querySelector('main').inert`),false);
+console.log('visible 3, 2, 1 countdown precedes logs and video after monitor approval PASS');
 assert.equal(await inHost(`window.testPickerCalls`),4);
 assert.equal(await evaluate(`document.querySelector('#record-screen').disabled`),true);
 const sessionId=await evaluate(`(async()=>{const r=await chrome.runtime.sendMessage({type:'STATUS'});return r.value.current_session_id;})()`);
@@ -209,6 +222,22 @@ const doc=JSON.parse(await readFile(result.downloads[0].filename,'utf8'));assert
 const video=await readFile(result.downloads[2].filename);assert.equal(video.length,result.row.bytes);assert.deepEqual([...video.subarray(0,4)],[26,69,223,163]);
 assert.equal(await inHost(`window.testTrack.readyState`),'ended');
 console.log('Drive-disabled finish automatically downloads real JSON/CSV/WebM PASS');
+
+await waitFor(evaluate, `!document.querySelector('#start-button').disabled`);
+await evaluate(`document.querySelector('#record-screen').checked=false;document.querySelector('#kode-ujian').value='COUNTDOWN-POPUP-CLOSE';document.querySelector('#start-form').requestSubmit();`);
+await waitFor(evaluate, `!document.querySelector('#countdown').hidden && document.querySelector('#countdown-number').textContent==='3'`);
+const closingPopup=await evaluate(`(async()=>({count:(await chrome.runtime.sendMessage({type:'STATUS'})).value.sessions.length}))()`);
+await browser.call('Target.closeTarget',{targetId:reopened.targetId});page.close();
+const countdownReopened=await browser.call('Target.createTarget',{url:extensionUrl});
+const countdownTarget=(await(await fetch(base+'/json/list')).json()).find(t=>t.id===countdownReopened.targetId);
+page=await connect(countdownTarget.webSocketDebuggerUrl);
+await waitFor(evaluate, `!document.querySelector('#countdown').hidden && ['3','2','1'].includes(document.querySelector('#countdown-number').textContent)`);
+assert.equal(await evaluate(`(async()=>{return(await chrome.runtime.sendMessage({type:'STATUS'})).value.sessions.length;})()`),closingPopup.count);
+await waitFor(evaluate, `document.querySelector('#status').textContent.includes('Logging active') && document.querySelector('#countdown').hidden`);
+assert.equal(await evaluate(`(async()=>{return(await chrome.runtime.sendMessage({type:'STATUS'})).value.sessions.length;})()`),closingPopup.count+1);
+await evaluate(`document.querySelector('#finish-button').click()`);
+await waitFor(evaluate, `document.querySelector('#status').textContent==='Session finished'`);
+console.log('logs-only countdown survives closing and reopening the popup; exactly one exam starts PASS');
 
 await page.call('Emulation.setDeviceMetricsOverride',{width:390,height:600,deviceScaleFactor:2,mobile:false});
 await evaluate(`window.scrollTo(0,0)`);

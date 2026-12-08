@@ -1,5 +1,15 @@
 # Hasil verifikasi
 
+## Hitung mundur sebelum ujian — build uji 1.5.3, 9 Desember 2026
+
+- Setelah Start exam dan validasi identitas/persetujuan, izin Entire Screen diminta bila checkbox rekaman aktif. Sesudah izin valid, popup dan badge menampilkan **3, 2, 1**, masing-masing sekitar satu detik. Log dan video baru dibuat setelah hitung mundur selesai. Alur login drive.file tetap mengikuti 1.5.2.
+- **148 tes otomatis lulus** dan syntax check lulus. Kasus baru memverifikasi belum ada sesi/log/video pada setiap langkah hitung mundur, pembatalan layar/identitas tidak valid tidak memulai timer, penghentian sharing atau kegagalan timer tidak meninggalkan sesi/stream, dan state countdown tertinggal dibersihkan pada simulasi inisialisasi worker baru.
+- **16 pemeriksaan Chrome headless lulus** dengan profil sementara macOS. Urutan angka 3, 2, 1 diperiksa pada popup nyata; setiap langkah belum memiliki sesi/video baru. Countdown tanpa video bertahan saat dokumen popup ditutup dan dibuka kembali, lalu membuat tepat satu sesi. Pemilih layar memakai stream canvas simulasi; Google API disimulasikan. Screenshot lokal: `.build/popup-1.5.3-countdown.png`.
+- **11 pemeriksaan Firefox native headless lulus** pada Firefox 161.0.1/macOS arm64. Timer tiga detik berjalan sebelum log pertama; perpindahan tab, navigasi, heartbeat, akhir sesi, dan unduhan JSON/CSV tetap lulus. Tampilan popup dan izin layar native Firefox tidak diuji dalam pemeriksaan ini.
+- Lint Firefox: **0 error, 1 warning Android**. Paket Chrome ZIP, Firefox unsigned XPI/ZIP, serta reviewer source berhasil dibuat; **30 file executable** direproduksi identik. Paket belum diterbitkan ke Store; instalasi utama pengguna tidak di-reload oleh agen. Windows/Linux dan restart browser saat countdown belum diuji secara native.
+
+Artefak lokal: `.build/countdown-1.5.3-tests.log`, `.build/countdown-1.5.3-chrome.log`, `.build/countdown-1.5.3-firefox.log`, `.build/countdown-1.5.3-lint.json`.
+
 ## Login dahulu, Picker bila diperlukan — build uji 1.5.2, 9 Desember 2026
 
 - Mempertahankan `drive.file`. Tanpa token valid, login Google biasa dijalankan dahulu, kemudian Drive API memeriksa folder. Hanya folder yang belum tersedia untuk aplikasi memicu Picker satu kali. Error jaringan/API/Viewer tidak memicu loop login. Pesan identity API yang dikenal diterjemahkan ke kode aman EN/ID; error mentah, URL OAuth, token dan akun tidak ditampilkan.

@@ -12,7 +12,7 @@ Pemasangan ini tetap tersedia setelah restart Firefox. Rilis publik yang diperik
 
 ## Windows, macOS, Linux
 
-Build uji 1.5.2 lulus 9 pemeriksaan Firefox native pada macOS pada 9 Desember 2026, memisahkan login dan Picker serta memperjelas error. Pemeriksaan ini mencakup pencatatan lokal dan ekspor; OAuth/Picker/upload Google nyata belum diuji. Gunakan [panduan migrasi drive.file](DRIVE-RECORDING.md#uji-migrasi-drivefile) sebelum distribusi versi baru.
+Build uji 1.5.3 lulus 11 pemeriksaan Firefox native pada macOS pada 9 Desember 2026, termasuk hitung mundur tiga detik sebelum sesi dibuat, pencatatan lokal dan ekspor. Login tetap mengikuti alur 1.5.2 dengan izin drive.file. OAuth/Picker/upload Google nyata pada Firefox belum diuji. Gunakan [panduan migrasi drive.file](DRIVE-RECORDING.md#uji-migrasi-drivefile) sebelum distribusi versi baru.
 
 Satu paket untuk Firefox **desktop 140+** pada ketiga OS. Tidak memerlukan aplikasi native atau program pendamping. Android/iOS tidak menjadi target. Log dan ekspor versi 1.4.4 serta build pengembangan 1.4.5 sudah diuji di Firefox 161 headless pada macOS dengan profil sementara: perpindahan tab/URL, sanitasi URL, heartbeat, selesai, unduhan JSON/CSV, serta tidak mencatat setelah selesai. Rekaman layar, OAuth Drive di Firefox, fokus ke aplikasi lain, restart browser versi terbaru, dan Windows/Linux belum diuji langsung. Perbedaan izin/portal layar OS perlu uji penerimaan sebelum ujian. Rincian ada di [catatan pengujian](TESTING.md).
 
@@ -20,7 +20,7 @@ Rekaman background memakai Firefox mediaSource screen jika API tersedia; tidak m
 
 ## Memasang sementara untuk pengembangan
 
-1. Jalankan `npm run build:firefox` dari source project. Hasilnya ada di `dist/firefox/` dan paket `dist/catatan-ujianku-firefox-1.5.2-unsigned.xpi` / `.zip`. Folder `dist/` tidak disertakan di GitHub.
+1. Jalankan `npm run build:firefox` dari source project. Hasilnya ada di `dist/firefox/` dan paket `dist/catatan-ujianku-firefox-1.5.3-unsigned.xpi` / `.zip`. Folder `dist/` tidak disertakan di GitHub.
 2. Buka `about:debugging#/runtime/this-firefox`.
 3. Pilih **Load Temporary Add-on**, pilih XPI atau manifest.json dari folder ekstrak/dist/firefox.
 4. Pin extension ke toolbar, lalu gunakan popup. Temporary add-on hilang saat restart Firefox. Data pengaya sementara juga dapat hilang ketika add-on dihapus; ekspor sebelum mengakhirinya.

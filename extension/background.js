@@ -8,6 +8,7 @@ import { DriveClient, DRIVE_SCOPE, DRIVE_SETTINGS, DRIVE_DATA, parseFolderLink }
 import { MediaService } from "./lib/media-service.js";
 import { MediaStore } from "./lib/media-store.js";
 import { startExam } from "./lib/start-exam.js";
+import { COUNTDOWN_KEY, startCountdown } from "./lib/countdown.js";
 
 const platform = getPlatform();
 const api = platform.api;
@@ -168,7 +169,7 @@ api.runtime.onMessage.addListener((message, sender, respond) => {
         return getLanguage();
       case "START": return control(async () => {
         if (config.aiRequestLogging && message.networkNoticeVersion !== AI_NOTICE_VERSION) throw new Error(t("background.notice"));
-        return startExam(recorder, mediaCall, message);
+        return startExam(recorder, mediaCall, message, () => startCountdown(api));
       });
       case "RETRY_STORAGE": return recorder.retryStorage();
       case "DRIVE_CHECK": return driveControl(() => driveCheck(message));
@@ -238,7 +239,10 @@ api.runtime.onMessage.addListener((message, sender, respond) => {
 
 // initialize() masuk antrean SEBELUM event pertama diproses. Idle worker
 // bukan restart browser: boot marker berada di storage.session.
-const ready = initializeI18n(api).then(() => recorder.initialize()).catch(error => recorder.alert(t("background.recoveryFailed", error.message)));
+const ready = initializeI18n(api).then(async () => {
+  await api.storage.session.remove(COUNTDOWN_KEY);
+  await recorder.initialize();
+}).catch(error => recorder.alert(t("background.recoveryFailed", error.message)));
 
 // Bangunkan transfer yang tertunda tanpa membuat tab pengguna.
 ready.then(async () => {

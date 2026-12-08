@@ -6,6 +6,19 @@ import { fakeChrome, fixture, identity } from "./fake-chrome.js";
 import { CONFIG } from "../extension/config.js";
 import { HEARTBEAT } from "../extension/lib/recorder.js";
 import { AI_NOTICE_VERSION, NETWORK_ORIGINS } from "../extension/lib/ai-services.js";
+import { COUNTDOWN_KEY } from "../extension/lib/countdown.js";
+
+test("countdown interrupted by a worker restart is cleared without creating an exam", async () => {
+  const chrome = fakeChrome(); globalThis.chrome = chrome;
+  try {
+    await chrome.storage.session.set({ [COUNTDOWN_KEY]: { remaining: 2 } });
+    await import("../extension/background.js?stale-countdown");
+    const status = await new Promise(resolve => chrome.runtime.onMessage.listeners[0]({ type: "STATUS" }, { id: chrome.runtime.id, url: chrome.runtime.getURL("popup.html") }, resolve));
+    assert.equal(status.ok, true); assert.equal(status.value.sessions.length, 0);
+    assert.equal((await chrome.storage.session.get(COUNTDOWN_KEY))[COUNTDOWN_KEY], undefined);
+    assert.equal(chrome.badge, "");
+  } finally { delete globalThis.chrome; }
+});
 
 test("Disconnect popup mencabut Google tanpa menghentikan sesi; token host hanya boleh diminta offscreen", async () => {
   const chrome = fakeChrome(); globalThis.chrome = chrome;

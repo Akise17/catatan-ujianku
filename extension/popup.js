@@ -3,6 +3,7 @@ import { getPlatform } from "./lib/platform.js";
 import { CONFIG } from "./config.js";
 import { DRIVE_DATA, oauthRedirect } from "./lib/drive.js";
 import { AI_NOTICE_VERSION } from "./lib/ai-services.js";
+import { COUNTDOWN_KEY } from "./lib/countdown.js";
 
 const { api, family, label, activeStatus } = getPlatform();
 const $ = id => document.getElementById(id);
@@ -14,6 +15,7 @@ let refreshing = false;
 let busy = false;
 let lastMessage = null;
 let archiveSignature = "";
+let countingDown = false;
 const mb = value => `${((value || 0) / 1024 / 1024).toFixed(1)} MiB`;
 const when = iso => iso ? new Date(iso).toLocaleString(getLanguage() === "id" ? "id-ID" : "en-US") : "—";
 async function send(type, data = {}) {
@@ -23,7 +25,7 @@ async function send(type, data = {}) {
 }
 function message(text, error = false) { lastMessage = { text, error }; $("message").hidden = false; $("message").textContent = translateStored(text); $("message").dataset.error = String(error); }
 async function action(task) {
-  if (busy) return;
+  if (busy || countingDown) return;
   busy = true;
   renderLanguage();
   $("record-screen").disabled = true;
@@ -68,8 +70,15 @@ $("resume-screen").addEventListener("click", () => action(() => send("SCREEN_PRE
 function renderLanguage() {
   for (const language of ["en", "id"]) {
     $("language-" + language).setAttribute("aria-pressed", String(getLanguage() === language));
-    $("language-" + language).disabled = busy;
+    $("language-" + language).disabled = busy || countingDown;
   }
+}
+function renderCountdown(value) {
+  countingDown = [3, 2, 1].includes(value?.remaining);
+  $("countdown").hidden = !countingDown;
+  $("countdown-number").textContent = countingDown ? String(value.remaining) : "";
+  for (const element of document.querySelectorAll("header, main, footer")) element.inert = countingDown;
+  renderLanguage();
 }
 for (const language of ["en", "id"]) $("language-" + language).addEventListener("click", () => {
   if (getLanguage() === language) return;
@@ -192,6 +201,7 @@ async function refresh() {
 }
 (async () => {
   await initializeI18n(api); translateDocument(document, label); renderLanguage();
+  renderCountdown((await api.storage.session.get(COUNTDOWN_KEY))[COUNTDOWN_KEY]);
   const saved = await api.storage.local.get(["uts:drive", "uts:drive-draft", "uts:identity-draft"]);
   $("folder-link").value = saved["uts:drive-draft"] || saved["uts:drive"]?.folder?.link || "";
   const draft = saved["uts:identity-draft"];
@@ -200,6 +210,7 @@ async function refresh() {
   await refresh();
 })().catch(error => message(error.message, true));
 api.storage.onChanged.addListener((changes, area) => {
+  if (area === "session" && changes[COUNTDOWN_KEY]) renderCountdown(changes[COUNTDOWN_KEY].newValue);
   if (area === "local" && changes[LANGUAGE_KEY]) {
     setLanguage(changes[LANGUAGE_KEY].newValue); translateDocument(document, label); renderLanguage();
     if (lastMessage) message(lastMessage.text, lastMessage.error);

@@ -30,7 +30,12 @@ const session=async()=>Object.entries(await browser.storage.local.get(null)).fin
 try{
  const page=await browser.tabs.create({url:${JSON.stringify(origin+'/one?token=hidden#cell')},active:true});
  await pause(1200);
- const id=await send('START',{identity:{nama:'Firefox Native Test',nim:'DEMO-FF',kode_ujian:'SMOKE'},consent:true,networkNoticeVersion:AI_NOTICE_VERSION,recordScreen:false});
+ const clickedAt=Date.now();
+ const starting=send('START',{identity:{nama:'Firefox Native Test',nim:'DEMO-FF',kode_ujian:'SMOKE'},consent:true,networkNoticeVersion:AI_NOTICE_VERSION,recordScreen:false});
+ await pause(500);
+ check('countdown precedes native logging',!(await session())&&(await browser.storage.session.get('uts:start-countdown'))['uts:start-countdown']?.remaining===3);
+ const id=await starting;
+ check('three-second countdown completes before session starts',Date.now()-clickedAt>=3000&&!(await browser.storage.session.get('uts:start-countdown'))['uts:start-countdown']);
  check('session starts',!!id);
  const initial=await session();
  report.initial_activity=initial.activity;
