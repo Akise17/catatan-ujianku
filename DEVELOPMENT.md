@@ -23,6 +23,8 @@ Target runtime adalah Chrome desktop 120+ dan Firefox desktop 140+. Source dituj
 
 Build uji 1.5.0 memakai drive.file dan Google Picker bawaan alur OAuth. Gunakan project/client uji dengan Google Drive API dan Google Picker API aktif; deklarasikan hanya drive.file. Setelah login, pengguna memilih folder sesuai link. Tidak ada API key Picker, backend atau remote script di extension. Lakukan [uji migrasi](DRIVE-RECORDING.md#uji-migrasi-drivefile) sebelum perubahan Production.
 
+Untuk eksperimen `drive.file` + `drive.appfolder` tanpa Picker, tersedia [diagnostik terpisah](experiments/drive-scope-probe/README.md) melalui `npm run build:drive-scope-test`. Ini mengganti popup build lokal `dist/chrome` dengan peluncur pengujian; default source utama dan ZIP rilis tetap sama. Hasil appDataFolder, akses folder dosen, create, upload dan baca ulang ditampilkan terpisah. Pulihkan dengan `npm run build:chrome` dan Reload manual.
+
 Tanpa konfigurasi OAuth, fitur lokal tetap dapat digunakan. Untuk paket dengan Drive, ikuti [setup OAuth](DRIVE-RECORDING.md#konfigurasi-oauth-pengelola), lalu salin `.env.example` menjadi `.env` di root project.
 
 ```dotenv

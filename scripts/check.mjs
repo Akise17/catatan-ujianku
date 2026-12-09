@@ -15,4 +15,5 @@ async function check(directory) {
 }
 await check("extension");
 await check("scripts");
-console.log("Syntax seluruh source extension dan build scripts valid.");
+await check("experiments");
+console.log("Syntax source extension, eksperimen, dan build scripts valid.");

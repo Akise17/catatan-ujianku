@@ -3,6 +3,8 @@
   "version": "1.5.7",
   "type": "module",
   "scripts": {
+    "build:drive-scope-test": "node scripts/build-drive-scope-test.mjs",
+    "test:drive-scopes:browser": "node scripts/test-drive-scope-browser.mjs",
     "build:crx": "bash scripts/build-crx.sh",
     "build:firefox": "node scripts/build-firefox.mjs",
     "build:firefox:source": "node scripts/build-firefox-review-source.mjs",
