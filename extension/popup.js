@@ -3,6 +3,7 @@ import { getPlatform } from "./lib/platform.js";
 import { DRIVE_DATA, parseFolderLink } from "./lib/drive.js";
 import { AI_NOTICE_VERSION } from "./lib/ai-services.js";
 import { COUNTDOWN_KEY } from "./lib/countdown.js";
+import { needsProbeCleanup } from "./lib/drive-scope-probe.js";
 
 const { api, family, label, activeStatus } = getPlatform();
 const $ = id => document.getElementById(id);
@@ -15,6 +16,7 @@ let lastMessage = null;
 let transferSession = null;
 let countingDown = false;
 let driveCheckError = null;
+let driveStartBlocked = false;
 const mb = value => `${((value || 0) / 1024 / 1024).toFixed(1)} MiB`;
 const when = iso => iso ? new Date(iso).toLocaleString(getLanguage() === "id" ? "id-ID" : "en-US") : "—";
 async function send(type, data = {}) {
@@ -157,11 +159,16 @@ function renderDriveStatus() {
     matches = requested === drive.folder?.id;
     if (drive.draft) relevantHealth = requested === parseFolderLink(drive.draft).id;
   } catch {}
-  const connected = !!(matches && relevantHealth && drive.enabled && drive.connected && drive.health?.state === "ready" && !driveCheckError);
+  const cleanupPending = drive.scopeTest && needsProbeCleanup(drive.testReport);
+  const connected = !!(matches && relevantHealth && drive.enabled && drive.connected && drive.health?.state === "ready" && !driveCheckError && !cleanupPending);
+  driveStartBlocked = !!(drive.scopeTest && (link || drive.enabled || drive.draft) && !connected);
+  $("start-button").disabled = busy || driveStartBlocked || ["selecting", "ready", "starting"].includes(latest.media.phase);
+  $("start-button").title = driveStartBlocked ? t("drive.waitForCleanup") : "";
   let detail;
   if (!link) detail = t("drive.disabled");
   else if (driveCheckError) detail = translateStored(driveCheckError);
   else if (relevantHealth && drive.health?.state === "checking") detail = translateStored(drive.health.message);
+  else if (cleanupPending) detail = t("drive.cleanupPending");
   else if (relevantHealth && drive.health?.state === "error") detail = translateStored(drive.health.message);
   else if (!matches || !relevantHealth) detail = t("ui.driveCheckNeeded");
   else if (!drive.connected) detail = t("drive.reconnect");
@@ -212,7 +219,7 @@ async function refresh() {
     if (active) $("record-screen").checked = !!current.record_screen_requested;
     const preparing = ["selecting", "ready", "starting"].includes(latest.media.phase);
     $("record-screen").disabled = busy || active || preparing;
-    $("start-button").disabled = busy || preparing;
+    $("start-button").disabled = busy || preparing || driveStartBlocked;
     $("resume-screen").hidden = !active || !current.record_screen_requested || latest.media.phase !== "idle";
     $("resume-screen").disabled = busy;
     $("screen-error").hidden = !latest.media.error;

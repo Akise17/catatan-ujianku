@@ -1,5 +1,13 @@
 # Hasil verifikasi
 
+## Dummy dibersihkan sebelum Mulai ujian — build uji 1.5.9, 10 Desember 2026
+
+- Urutan koneksi: upload dummy → verifikasi lokasi dan readback → PATCH file dummy ke Sampah → periksa subfolder → PATCH subfolder kosong ke Sampah → koneksi siap. Hanya ID dummy terverifikasi dari run tersebut yang ditargetkan; tidak ada DELETE permanen atau pengosongan Sampah. Jika query memperlihatkan file lain atau hasil tidak lengkap, subfolder tetap dipertahankan. Query `drive.file` hanya mencakup item yang terlihat oleh aplikasi.
+- Pembersihan harus terkonfirmasi sebelum koneksi dianggap siap dan sebelum ujian dengan tujuan Drive aktif bisa dimulai. Penundaan diterapkan di popup serta background, termasuk setelah popup dibuka kembali. Sesi lokal tanpa Drive tetap bisa dimulai; tombol Selesai tidak menunggu pemeriksaan koneksi.
+- Kegagalan API/jaringan mempertahankan ID dan status pembersihan pending. Cek koneksi berikutnya mencoba pembersihan lama terlebih dahulu; respons cleanup yang hilang dapat dikonfirmasi lewat GET tanpa membuat dummy baru untuk langkah retry tersebut. Pengujian/verifikasi yang gagal tidak memicu penghapusan otomatis.
+- **184 unit test, syntax dan diff check lulus.** Uji popup Chrome headless lulus dengan OAuth/API simulasi: file dibuang sebelum folder, Start ditolak saat cleanup ditahan, penutupan/pembukaan ulang popup, koneksi siap setelah kedua item dikonfirmasi trashed, antrean/log lama tetap ada, dan tidak ada DELETE. Unit test juga mencakup cleanup 401/403/offline, cache token revoked dilepas untuk login ulang, parent berisi item lain, hasil PATCH belum terkonfirmasi, root ID/unverified item ditolak, retry serta guard Start untuk laporan sukses lama yang belum dibersihkan. **21 pemeriksaan regresi Chrome biasa lulus**. Paket Firefox dibuat; lint **0 error, 1 warning Android**.
+- Pengujian Google Drive nyata untuk fitur cleanup ini, Firefox native, Windows/Linux dan publikasi Store belum dilakukan. Artefak pengujian lokal: `.build/drive-cleanup-1.5.9-tests.log`, `.build/drive-cleanup-1.5.9-popup.log`, `.build/drive-cleanup-1.5.9-chrome-default.log`, `.build/drive-cleanup-1.5.9-firefox-lint.json`.
+
 ## Popup biasa tanpa halaman diagnostik — build uji 1.5.8, 9 Desember 2026
 
 - Halaman/launcher diagnostik dihapus. `npm run build:drive-scope-test` sekarang mempertahankan `popup.html`: URL folder → Cek koneksi → login Google → indikator dan Disconnect. Nama, ID/kode ujian, rekaman, countdown, pengiriman dan Session Log tetap berada di popup biasa. Unduhan hasil diagnostik berada di detail Session Log, hanya pada build uji.

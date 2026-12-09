@@ -40,7 +40,7 @@ export async function authorize({ clientId, redirectUri, launch, now = Date.now,
   const grantedScopes = validateScopes(param("scope"));
   const expires = Number(param("expires_in")), accessToken = param("access_token");
   if (!accessToken || !Number.isFinite(expires) || expires <= 60 || param("token_type").toLowerCase() !== "bearer") throw failure("token_invalid");
-  // The token remains only in the test tab's memory, never in its report/storage.
+  // The caller may keep this in storage.session, never in the report/local logs.
   return { accessToken, expiresAt: now() + expires * 1000, grantedScopes };
 }
 
@@ -61,6 +61,83 @@ async function outcome(response) {
   const candidates = [error?.status, ...(Array.isArray(error?.errors) ? error.errors.map(item => item?.reason) : []),
     ...(Array.isArray(error?.details) ? error.details.map(item => item?.reason) : [])];
   return { status: response.status, ok: false, reasons: [...new Set(candidates.filter(value => knownReasons.has(value)))] };
+}
+
+// Only clean up the exact, verified artifacts of a successful probe. Never use
+// file-name searches to choose deletion targets, and never issue DELETE.
+export const needsProbeCleanup = report => ["destination_flow_verified", "direct_upload_only"].includes(report?.conclusion) && report.cleanup?.state !== "complete";
+
+export async function cleanupProbe({ report, token, fetcher = globalThis.fetch.bind(globalThis), onProgress = async () => {} }) {
+  validateScopes(token?.grantedScopes?.join(" "));
+  if (!token?.accessToken) throw failure("token_invalid");
+  const prefix = `catatan-ujianku-scope-test-${report?.run_id}`;
+  const items = Array.isArray(report?.created_items) ? report.created_items : null;
+  const child = items?.find(item => item.kind === "folder");
+  if (report?.format !== "catatan-ujianku-drive-scope-probe-v1" || typeof report.run_id !== "string" || !/^[\w-]{1,100}$/.test(report.run_id) ||
+      !["destination_flow_verified", "direct_upload_only"].includes(report.conclusion) ||
+      !report.steps?.some(step => step.step === "dummy_readback" && step.verified === true) ||
+      !idPattern.test(report.destination_id || "") || !Array.isArray(items) || !items.length || items.length > 2 ||
+      items.filter(item => item.kind === "file").length !== 1 || items.filter(item => item.kind === "folder").length > 1 ||
+      (report.conclusion === "destination_flow_verified" && !child) ||
+      new Set(items.map(item => item.id)).size !== items.length ||
+      items.some(item => !item.verified || !idPattern.test(item.id) || item.id === report.destination_id ||
+        (item.kind === "folder" ? item.name !== `${prefix}-folder` || item.parent_id !== report.destination_id :
+          item.kind !== "file" || item.name !== `${prefix}.json` || item.parent_id !== (child?.id || report.destination_id)))) throw failure("cleanup_invalid_proof");
+  report.cleanup = { state: "pending" };
+  await onProgress(structuredClone(report));
+  // Move the file first. Skip the folder if its query reveals other children
+  // or an incomplete result. drive.file queries only expose app-visible items.
+  for (const item of [...items].sort((a, b) => (a.kind === "folder") - (b.kind === "folder"))) {
+    if (item.cleanup?.state === "trashed") continue;
+    const url = `${API}/files/${item.id}?supportsAllDrives=true&fields=id,trashed`;
+    try {
+      // A PATCH may have succeeded before its response or local save was lost.
+      // Confirm an already-trashed item before trying a folder listing again.
+      if (item.cleanup?.state === "pending") {
+        const check = await request(fetcher, token, url);
+        const checked = await outcome(check);
+        report.steps.push({ step: `cleanup_${item.kind}_retry_check`, ...checked });
+        const value = checked.ok ? await check.json().catch(() => null) : null;
+        if (value?.id === item.id && value?.trashed === true) {
+          item.cleanup = { state: "trashed" };
+          await onProgress(structuredClone(report));
+          continue;
+        }
+      }
+      if (item.kind === "folder") {
+        if (items.some(value => value.kind === "file" && value.cleanup?.state !== "trashed")) throw failure("cleanup_child_pending");
+        const query = new URLSearchParams({ q: `'${item.id}' in parents and trashed = false`, fields: "nextPageToken,incompleteSearch,files(id)",
+          pageSize: "1", supportsAllDrives: "true", includeItemsFromAllDrives: "true" });
+        const response = await request(fetcher, token, `${API}/files?${query}`);
+        const result = await outcome(response);
+        report.steps.push({ step: "cleanup_folder_contents", ...result });
+        if (!result.ok) throw failure("cleanup_check_failed");
+        const content = await response.json();
+        if (content.incompleteSearch || content.nextPageToken || !Array.isArray(content.files) || content.files.length) throw failure("cleanup_folder_not_empty");
+      }
+      const response = await request(fetcher, token, url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ trashed: true }) });
+      const result = await outcome(response);
+      report.steps.push({ step: `cleanup_${item.kind}`, ...result });
+      if (!result.ok) throw failure("cleanup_failed");
+      let confirmed;
+      try { confirmed = await response.json(); } catch { /* Verify with GET below. */ }
+      if (confirmed?.id !== item.id || confirmed?.trashed !== true) {
+        const check = await request(fetcher, token, url);
+        const checked = await outcome(check);
+        report.steps.push({ step: `cleanup_${item.kind}_verify`, ...checked });
+        if (!checked.ok) throw failure("cleanup_unconfirmed");
+        confirmed = await check.json();
+      }
+      if (confirmed?.id !== item.id || confirmed?.trashed !== true) throw failure("cleanup_unconfirmed");
+      item.cleanup = { state: "trashed" };
+    } catch (error) {
+      item.cleanup = { state: "pending", error: error.code || "cleanup_failed" };
+    }
+    await onProgress(structuredClone(report));
+  }
+  report.cleanup.state = items.every(item => item.cleanup?.state === "trashed") ? "complete" : "pending";
+  await onProgress(structuredClone(report));
+  return report;
 }
 
 export async function runProbe({ token, folder, fetcher = globalThis.fetch.bind(globalThis), now = Date.now,
@@ -180,6 +257,7 @@ export async function runProbe({ token, folder, fetcher = globalThis.fetch.bind(
     // inability to create a subfolder from inability to upload any file at all.
     const verified = await upload(parentId);
     report.conclusion = verified ? (created.ok ? "destination_flow_verified" : "direct_upload_only") : "destination_not_verified";
+    if (verified) await cleanupProbe({ report, token, fetcher, onProgress });
   } catch (error) {
     report.error = error.code || "probe_failed";
     report.conclusion = error.code === "network_unknown" || error.code === "write_unconfirmed" ? "unknown_check_destination_before_retry" : "probe_failed";

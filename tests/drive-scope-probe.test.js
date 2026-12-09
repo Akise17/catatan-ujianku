@@ -4,7 +4,7 @@ import { DriveClient } from "../extension/lib/drive.js";
 import { fakeChrome, fixture, identity } from "./fake-chrome.js";
 import { MemoryMedia } from "./media-fixture.js";
 import { UploadManager } from "../extension/lib/upload-manager.js";
-import { authorize, runProbe, REQUESTED_SCOPES, FILE_SCOPE, APPFOLDER_SCOPE } from "../extension/lib/drive-scope-probe.js";
+import { authorize, cleanupProbe, runProbe, needsProbeCleanup, REQUESTED_SCOPES, FILE_SCOPE, APPFOLDER_SCOPE } from "../extension/lib/drive-scope-probe.js";
 
 const folder = { id: "examiner_folder", resourceKey: "resource_key" };
 const token = { accessToken: "DUMMY-TOKEN-DO-NOT-EXPORT", expiresAt: 10000000, grantedScopes: REQUESTED_SCOPES };
@@ -83,6 +83,11 @@ function successFlow(metadata, folderStatus = 200) {
   return async (url, init) => {
     if (url.includes("spaces=appDataFolder")) return json({ kind: "drive#fileList" });
     if (url.includes(`/files/${folder.id}?`)) return metadata();
+    if (init.method === "PATCH") {
+      const item = url.includes("/created_folder?") ? folderInfo : fileInfo;
+      item.trashed = true; return json({ id: item.id, trashed: true });
+    }
+    if (new URL(url).searchParams.has("q")) return json({ files: fileInfo && !fileInfo.trashed ? [fileInfo] : [] });
     if (init.method === "POST" && !url.includes("uploadType")) {
       if (folderStatus !== 200) return json({}, folderStatus);
       const value = JSON.parse(init.body); folderInfo = { ...value, id: "created_folder" }; return json(folderInfo);
@@ -106,7 +111,8 @@ test("metadata 404 does not skip testing actual folder creation/upload/readback"
   assert.equal(result.created_items.length, 2);
   assert.equal(result.created_items[0].parent_id, folder.id);
   assert.equal(result.created_items[1].parent_id, "created_folder");
-  assert.equal(result.steps.at(-1).verified, true);
+  assert.equal(result.steps.find(step => step.step === "dummy_readback").verified, true);
+  assert.equal(result.cleanup.state, "complete");
 });
 
 test("direct-upload-only success is distinguished from complete subfolder support", async () => {
@@ -153,8 +159,13 @@ function hiddenParentFlow() {
     const parsed = new URL(url);
     if (parsed.searchParams.has("spaces")) return json({ kind: "drive#fileList" });
     if (parsed.pathname.endsWith(`/files/${folder.id}`)) return json({}, 404);
+    if (init.method === "PATCH") {
+      const item = parsed.pathname.endsWith("created_folder") ? folderInfo : fileInfo;
+      item.trashed = true; return json({ id: item.id, trashed: true });
+    }
     if (parsed.searchParams.has("q")) {
       const q = parsed.searchParams.get("q");
+      if (!q.includes("name =")) return json({ files: fileInfo && !fileInfo.trashed ? [fileInfo] : [] });
       const item = q.includes("created_folder") ? fileInfo : folderInfo;
       return json({ files: item ? [item] : [] });
     }
@@ -183,6 +194,7 @@ test("missing parents is verified by reading created items and querying the exac
   assert.ok(result.steps.some(step => step.step === "file_parent_query" && step.ok));
   assert.equal(result.created_items.length, 2);
   assert.ok(result.created_items.every(item => item.verified));
+  assert.ok(result.created_items.every(item => item.cleanup?.state === "trashed"));
 });
 
 test("empty parent query does not confirm a created folder with hidden parents", async () => {
@@ -265,4 +277,144 @@ test("exam JSON/CSV/video can use a write-verified parent with unreadable metada
   const previousWrites = writes;
   assert.equal(await manager.send(sessionId, destination), 3);
   assert.equal(writes, previousWrites);
+});
+
+const pendingProof = async () => {
+  const report = await invoke(hiddenParentFlow());
+  delete report.cleanup;
+  for (const item of report.created_items) delete item.cleanup;
+  return report;
+};
+const cleanupResponse = (url, init) => init.method === "PATCH"
+  ? json({ id: new URL(url).pathname.split("/").at(-1), trashed: true }) : json({ files: [] });
+
+test("dummy cleanup happens after verified readback, file before folder, with PATCH only", async () => {
+  const flow = hiddenParentFlow(), calls = [];
+  const result = await invoke(async (url, init) => { calls.push({ url, init }); return flow(url, init); });
+  const changes = calls.filter(call => call.init.method === "PATCH");
+  assert.deepEqual(changes.map(call => new URL(call.url).pathname.split("/").at(-1)), ["created_file", "created_folder"]);
+  assert.ok(changes.every(call => JSON.parse(call.init.body).trashed === true));
+  assert.ok(calls.findIndex(call => call.url.includes("alt=media")) < calls.findIndex(call => call.init.method === "PATCH"));
+  assert.equal(calls.some(call => call.init.method === "DELETE" || (call.init.method === "PATCH" && call.url.includes(`/files/${folder.id}?`))), false);
+  assert.equal(result.cleanup.state, "complete");
+  assert.equal(needsProbeCleanup(result), false);
+});
+
+test("failed readback never cleans up or claims the connection is ready", async () => {
+  const flow = hiddenParentFlow(), writes = [];
+  const report = await invoke((url, init) => {
+    if (init.method === "PATCH") writes.push(url);
+    return url.includes("alt=media") ? new Response("WRONG CONTENT") : flow(url, init);
+  });
+  assert.equal(report.conclusion, "destination_not_verified");
+  assert.equal(report.cleanup, undefined);
+  assert.deepEqual(writes, []);
+});
+
+test("cleanup denied or offline stays pending, preserves IDs, and does not trash the parent folder", async () => {
+  for (const network of [false, true]) {
+    const report = await pendingProof(), calls = [];
+    await cleanupProbe({ report, token, fetcher: async (url, init) => {
+      calls.push({ url, init });
+      if (network) throw Error("PRIVATE-SENTINEL DUMMY-TOKEN");
+      return json({ error: { errors: [{ reason: "insufficientFilePermissions" }], message: "PRIVATE-SENTINEL" } }, 403);
+    } });
+    assert.equal(report.conclusion, "destination_flow_verified");
+    assert.equal(report.cleanup.state, "pending");
+    assert.equal(calls.length, 1);
+    assert.ok(calls[0].url.includes("created_file"));
+    assert.equal(report.created_items.length, 2);
+    assert.doesNotMatch(JSON.stringify(report), /PRIVATE-SENTINEL|DUMMY-TOKEN/);
+  }
+});
+
+test("retry cleans the same recorded IDs without creating or uploading more dummy files", async () => {
+  const report = await pendingProof(), changes = [];
+  await cleanupProbe({ report, token, fetcher: async () => json({}, 503) });
+  assert.equal(needsProbeCleanup(report), true);
+  await cleanupProbe({ report, token, fetcher: async (url, init) => {
+    if (init.method) { assert.equal(init.method, "PATCH"); changes.push(new URL(url).pathname.split("/").at(-1)); }
+    return cleanupResponse(url, init);
+  } });
+  assert.equal(report.cleanup.state, "complete");
+  assert.deepEqual(changes, ["created_file", "created_folder"]);
+});
+
+test("retry confirms a folder already trashed after a lost cleanup response", async () => {
+  const report = await pendingProof();
+  report.created_items.find(item => item.kind === "file").cleanup = { state: "trashed" };
+  report.created_items.find(item => item.kind === "folder").cleanup = { state: "pending", error: "network_unknown" };
+  const calls = [];
+  await cleanupProbe({ report, token, fetcher: async (url, init) => {
+    calls.push({ url, init }); return json({ id: "created_folder", trashed: true });
+  } });
+  assert.equal(report.cleanup.state, "complete");
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].init.method, undefined);
+});
+
+test("a folder containing another visible file is retained", async () => {
+  const report = await pendingProof(), patches = [];
+  await cleanupProbe({ report, token, fetcher: async (url, init) => {
+    if (init.method === "PATCH") { patches.push(url); return cleanupResponse(url, init); }
+    return json({ files: [{ id: "unrelated_exam_file" }] });
+  } });
+  assert.equal(report.cleanup.state, "pending");
+  assert.equal(patches.length, 1);
+  assert.ok(patches[0].includes("created_file"));
+  assert.equal(report.created_items.find(item => item.kind === "folder").cleanup.error, "cleanup_folder_not_empty");
+});
+
+test("HTTP 200 without trashed confirmation is checked again and never assumed clean", async () => {
+  const report = await pendingProof(); let checks = 0;
+  await cleanupProbe({ report, token, fetcher: async (url, init) => {
+    if (!init.method) checks++;
+    return json({ id: "created_file", trashed: false });
+  } });
+  assert.equal(checks, 1);
+  assert.equal(report.cleanup.state, "pending");
+  assert.equal(report.created_items.find(item => item.kind === "file").cleanup.error, "cleanup_unconfirmed");
+});
+
+test("cleanup rejects root IDs and unverified items without making requests", async () => {
+  for (const alter of [report => { report.created_items[0].id = report.destination_id; }, report => { report.created_items[0].verified = false; }]) {
+    const report = await pendingProof(); alter(report); let requests = 0;
+    await assert.rejects(cleanupProbe({ report, token, fetcher: async () => { requests++; return json({}); } }), { code: "cleanup_invalid_proof" });
+    assert.equal(requests, 0);
+  }
+});
+
+test("connection remains unready if dummy trash is denied", async () => {
+  const api = fakeChrome(), authFixture = auth();
+  api.identity = { getRedirectURL: () => "https://test.chromiumapp.org/", launchWebAuthFlow: authFixture.launch };
+  const config = { drive: { scopeTest: true, chrome: { clientId: "123-dummy.apps.googleusercontent.com" } } };
+  const flow = hiddenParentFlow();
+  const drive = new DriveClient(api, config, "chrome", { fetcher: (url, init) => init.method === "PATCH" ? json({}, 403) : flow(url, init) });
+  await assert.rejects(drive.connectFolder(folder), { code: "DRIVE_CLEANUP_PENDING" });
+  const report = (await api.storage.local.get("uts:drive-scope-probe:last-report"))["uts:drive-scope-probe:last-report"];
+  assert.equal(report.cleanup.state, "pending");
+});
+
+test("a connection retry resumes persisted cleanup before attempting a new upload", async () => {
+  const api = fakeChrome(), report = await pendingProof();
+  await api.storage.local.set({ "uts:drive-scope-probe:last-report": report });
+  await api.storage.session.set({ "uts:drive-token": { access_token: "DUMMY", expires_at: Date.now() + 3600000, scope: REQUESTED_SCOPES.join(" ") } });
+  const calls = [];
+  const drive = new DriveClient(api, { drive: { scopeTest: true } }, "chrome", { fetcher: async (url, init) => {
+    calls.push({ url, init }); return json({}, 503);
+  } });
+  await assert.rejects(drive.connectFolder(folder), { code: "DRIVE_CLEANUP_PENDING" });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].init.method, "PATCH");
+  assert.ok(calls[0].url.includes("created_file"));
+  assert.equal((await api.storage.local.get("uts:drive-scope-probe:last-report"))["uts:drive-scope-probe:last-report"].run_id, report.run_id);
+});
+
+test("cleanup 401 forgets the revoked token so the next connection can sign in again", async () => {
+  const api = fakeChrome(), report = await pendingProof();
+  await api.storage.local.set({ "uts:drive-scope-probe:last-report": report });
+  await api.storage.session.set({ "uts:drive-token": { access_token: "DUMMY", expires_at: Date.now() + 3600000, scope: REQUESTED_SCOPES.join(" ") } });
+  const drive = new DriveClient(api, { drive: { scopeTest: true } }, "chrome", { fetcher: async () => json({}, 401) });
+  await assert.rejects(drive.connectFolder(folder), { code: "DRIVE_CLEANUP_PENDING" });
+  assert.equal((await api.storage.session.get("uts:drive-token"))["uts:drive-token"], undefined);
 });

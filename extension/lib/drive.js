@@ -1,5 +1,5 @@
 import { t } from "./i18n.js";
-import { authorize, REQUESTED_SCOPES, PROBE_REPORT_KEY, runProbe, validateScopes } from "./drive-scope-probe.js";
+import { authorize, cleanupProbe, needsProbeCleanup, REQUESTED_SCOPES, PROBE_REPORT_KEY, runProbe, validateScopes } from "./drive-scope-probe.js";
 // OAuth hanya menyimpan access token sementara di storage.session.
 export const DRIVE_SETTINGS = "uts:drive";
 const TOKEN_KEY = "uts:drive-token";
@@ -138,19 +138,30 @@ export class DriveClient {
     let hasToken = false;
     try { await this.token(); hasToken = true; } catch { /* Authenticate below. */ }
     if (!hasToken) {
-      // Use the same sign-in-first sequence as 1.4.0, with drive.file only.
+      // Keep the sign-in-first sequence; the test build requests its scope pair.
       // Don't mix folder selection into the initial authentication request.
       await this.connect({ folder, requestConsent, pickFolder: false });
+    }
+    if (this.scopeTest) {
+      const previous = (await this.api.storage.local.get(PROBE_REPORT_KEY))[PROBE_REPORT_KEY];
+      if (needsProbeCleanup(previous)) {
+        const firstStep = previous.steps.length;
+        await cleanupProbe({ report: previous, token: await this.probeToken(), fetcher: this.fetcher,
+          onProgress: value => this.api.storage.local.set({ [PROBE_REPORT_KEY]: value }) });
+        if (previous.steps.slice(firstStep).some(step => step.status === 401)) await this.disconnect();
+        if (previous.cleanup.state !== "complete") throw Object.assign(new Error(t("drive.cleanupPending")), { code: "DRIVE_CLEANUP_PENDING" });
+      }
     }
     try { return await this.checkFolder(folder); }
     catch (error) {
       if (error.code !== "DRIVE_FOLDER_AUTHORIZATION_REQUIRED") throw error;
       if (this.scopeTest) {
-        const saved = (await this.api.storage.session.get(TOKEN_KEY))[TOKEN_KEY];
         const report = await runProbe({ folder, fetcher: this.fetcher, now: this.now, uuid: this.uuid,
-          token: { accessToken: await this.token(), expiresAt: saved.expires_at, grantedScopes: saved.scope.split(/\s+/) },
+          token: await this.probeToken(),
           onProgress: value => this.api.storage.local.set({ [PROBE_REPORT_KEY]: value }) });
+        if (report.steps.some(step => step.status === 401)) await this.disconnect();
         if (report.conclusion !== "destination_flow_verified") throw new Error(t("drive.testUploadFailed", report.error || report.conclusion));
+        if (report.cleanup?.state !== "complete") throw Object.assign(new Error(t("drive.cleanupPending")), { code: "DRIVE_CLEANUP_PENDING" });
         return { ...folder, name: t("drive.linkedFolder"), verified_by_upload: true, checked_at: new Date(this.now()).toISOString() };
       }
       // Permission may have been revoked or this may be a different Google
@@ -158,6 +169,11 @@ export class DriveClient {
       await this.connect({ folder, requestConsent, pickFolder: true });
       return this.checkFolder(folder);
     }
+  }
+  async probeToken() {
+    const accessToken = await this.token();
+    const saved = (await this.api.storage.session.get(TOKEN_KEY))[TOKEN_KEY];
+    return { accessToken, expiresAt: saved.expires_at, grantedScopes: saved.scope.split(/\s+/) };
   }
   async disconnect() { await this.api.storage.session.remove(TOKEN_KEY); }
   revokeAccess() {

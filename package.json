@@ -1,6 +1,6 @@
 {
   "name": "uts-local-activity-log",
-  "version": "1.5.8",
+  "version": "1.5.9",
   "type": "module",
   "scripts": {
     "build:drive-scope-test": "node scripts/build-drive-scope-test.mjs",

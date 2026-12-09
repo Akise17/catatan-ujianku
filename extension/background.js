@@ -5,7 +5,7 @@ import { windowTypesFor } from "./lib/privacy.js";
 import { getPlatform } from "./lib/platform.js";
 import { AI_NOTICE_VERSION, aiRequestFilter } from "./lib/ai-services.js";
 import { DriveClient, DRIVE_SETTINGS, DRIVE_DATA, parseFolderLink } from "./lib/drive.js";
-import { PROBE_REPORT_KEY } from "./lib/drive-scope-probe.js";
+import { PROBE_REPORT_KEY, needsProbeCleanup } from "./lib/drive-scope-probe.js";
 import { MediaService } from "./lib/media-service.js";
 import { MediaStore } from "./lib/media-store.js";
 import { startExam } from "./lib/start-exam.js";
@@ -81,7 +81,6 @@ async function driveCheck(message) {
   }
   if (message.consent !== true) throw new Error(t("drive.consent"));
   const folder = parseFolderLink(message.link);
-  if (drive.scopeTest) await api.storage.local.remove(PROBE_REPORT_KEY);
   await api.storage.local.set({ "uts:drive-draft": folder.link, [DRIVE_HEALTH]: { state: "checking", message: t("drive.checking") } });
   try {
     if (platform.family === "firefox" && !await api.permissions.contains({ data_collection: DRIVE_DATA })) throw new Error(t("drive.firefoxConsent"));
@@ -172,6 +171,13 @@ api.runtime.onMessage.addListener((message, sender, respond) => {
         return getLanguage();
       case "START": return control(async () => {
         if (config.aiRequestLogging && message.networkNoticeVersion !== AI_NOTICE_VERSION) throw new Error(t("background.notice"));
+        if (drive.scopeTest) {
+          const state = await api.storage.local.get([DRIVE_SETTINGS, DRIVE_HEALTH, "uts:drive-draft", PROBE_REPORT_KEY]);
+          if (state[DRIVE_SETTINGS]?.enabled || state["uts:drive-draft"]) {
+            if (state[DRIVE_HEALTH]?.state === "checking" || needsProbeCleanup(state[PROBE_REPORT_KEY])) throw new Error(t("drive.waitForCleanup"));
+            if (state[DRIVE_HEALTH]?.state !== "ready" || !state[DRIVE_SETTINGS]?.enabled || !state[DRIVE_SETTINGS]?.folder) throw new Error(t("drive.checkFirst"));
+          }
+        }
         return startExam(recorder, mediaCall, message, () => startCountdown(api));
       });
       case "RETRY_STORAGE": return recorder.retryStorage();

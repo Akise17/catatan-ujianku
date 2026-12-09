@@ -5,6 +5,7 @@ import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { AI_NOTICE_VERSION } from "../extension/lib/ai-services.js";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const work = path.join(root, ".build");
@@ -65,7 +66,8 @@ try {
   if (!serviceTarget) throw Error("Extension worker not available");
   worker = await connect(serviceTarget.webSocketDebuggerUrl);
   const requests = [], items = new Map();
-  let success = false;
+  let success = false, releaseTrash, trashStarted;
+  const trashPaused = new Promise(resolve => { trashStarted = resolve; });
   worker.on("Fetch.requestPaused", async ({requestId, request}) => {
     const url = new URL(request.url);
     requests.push({url:request.url,method:request.method});
@@ -73,7 +75,12 @@ try {
     if(url.searchParams.has("spaces")){code=200;value={kind:"drive#fileList"};}
     else if(success && url.searchParams.has("q")) {
       const query=url.searchParams.get("q"), parent=query.match(/^'([^']+)' in parents/)?.[1], name=query.match(/name = '([^']+)'/)?.[1];
-      code=200;value={files:[...items.values()].filter(item=>item.parent===parent&&item.name===name).map(({parent,content,...rest})=>rest)};
+      code=200;value={files:[...items.values()].filter(item=>item.parent===parent&&(!name||item.name===name)&&!item.trashed).map(({parent,content,...rest})=>rest)};
+    } else if(success && request.method==="PATCH" && items.has(url.pathname.split("/").at(-1))){
+      const item=items.get(url.pathname.split("/").at(-1));
+      if(item.id==="created_file") { trashStarted(); await new Promise(resolve=>{releaseTrash=resolve;}); }
+      assert.deepEqual(JSON.parse(request.postData),{trashed:true});
+      item.trashed=true;code=200;value={id:item.id,trashed:true};
     } else if(success && request.method==="POST") {
       let metadata, content;
       if(url.searchParams.get("uploadType")==="multipart"){
@@ -118,12 +125,31 @@ try {
   assert.equal((await tabs()).filter(item => item.type === "page").length, beforeTabs, "must not open a separate diagnostic tab");
   success = true;
   await evaluate("document.querySelector('#check-drive').click()");
+  let cleanupTimer;
+  try { await Promise.race([trashPaused,new Promise((_,reject)=>{cleanupTimer=setTimeout(()=>reject(Error('Cleanup did not start')),10000);})]); }
+  finally { clearTimeout(cleanupTimer); }
+  // Reopen the popup while the worker is cleaning up. Its local `busy` flag
+  // starts false; persistent Drive status must still prevent an early exam.
+  const reopened = await browser.call("Target.createTarget", {url:`chrome-extension://${loaded.id}/popup.html`});
+  const reopenedTarget = (await tabs()).find(item=>item.id===reopened.targetId);
+  page.close(); await browser.call("Target.closeTarget", {targetId:target.targetId});
+  page = await connect(reopenedTarget.webSocketDebuggerUrl);
+  await waitFor("document.querySelector('#status')?.textContent==='Not started'");
+  assert.equal(await evaluate("document.querySelector('#start-button').disabled"),true);
+  const blocked = await evaluate(`chrome.runtime.sendMessage({target:'background',type:'START',identity:{nama:'Test',nim:'ID',kode_ujian:'EXAM'},consent:true,networkNoticeVersion:${JSON.stringify(AI_NOTICE_VERSION)},recordScreen:false})`);
+  assert.equal(blocked.ok,false);
+  assert.match(blocked.error,/dummy cleanup to finish/);
+  releaseTrash();
   await waitFor("document.querySelector('#drive-indicator').dataset.connected==='true' && !document.querySelector('#check-drive').disabled");
   assert.equal(await evaluate("document.querySelector('#check-drive').textContent"), "Disconnect");
   const successful = await evaluate("chrome.storage.local.get(['uts:drive','uts:drive-scope-probe:last-report'])");
   assert.equal(successful['uts:drive'].folder.verified_by_upload, true);
   assert.equal(successful['uts:drive-scope-probe:last-report'].conclusion, "destination_flow_verified");
   assert.equal(successful['uts:drive-scope-probe:last-report'].created_items.every(item=>item.verified), true);
+  assert.equal(successful['uts:drive-scope-probe:last-report'].cleanup.state,"complete");
+  assert.equal([...items.values()].every(item=>item.trashed),true);
+  assert.equal(requests.some(item=>item.method==="DELETE"),false);
+  assert.equal(await evaluate("document.querySelector('#start-button').disabled"),false);
   await evaluate("document.querySelector('#language-id').click()");
   await waitFor("document.querySelector('#check-drive').textContent==='Putuskan' && !document.querySelector('#language-en').disabled");
   assert.match(await evaluate("document.querySelector('#drive-help').textContent"), /tanpa pemilih folder/);
@@ -132,7 +158,7 @@ try {
   await page.call("Emulation.setDeviceMetricsOverride", { width: 390, height: 860, deviceScaleFactor: 2, mobile: false });
   const shot = await page.call("Page.captureScreenshot", { format: "png" });
   await writeFile(path.join(work, "drive-scope-popup-browser.png"), Buffer.from(shot.data, "base64"));
-  console.log("PASS: normal extension popup, no diagnostic page/tab, background scope-pair connection/no Picker, EN/ID, API report download button, verified hidden-parent writes and green Disconnect state, separate failure outcomes, report redaction, existing queue preservation.");
+  console.log("PASS: normal popup, no diagnostic tab/Picker, background scope pair, EN/ID, report redaction, preserved queue, upload/readback then dummy trash, Start blocked during cleanup (UI and background), ready only after cleanup completes.");
   console.log("OAuth and Google API were MOCKED. No real Google consent/upload was attempted.");
 } finally {
   page?.close(); worker?.close(); browser?.close(); processChrome.kill();

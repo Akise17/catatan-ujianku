@@ -8,6 +8,38 @@ import { HEARTBEAT } from "../extension/lib/recorder.js";
 import { AI_NOTICE_VERSION, NETWORK_ORIGINS } from "../extension/lib/ai-services.js";
 import { COUNTDOWN_KEY } from "../extension/lib/countdown.js";
 
+for (const [label, health, report] of [
+  ["connection check still running", "checking", undefined],
+  ["dummy cleanup pending", "ready", { conclusion: "destination_flow_verified", cleanup: { state: "pending" } }],
+  ["older successful test not yet cleaned", "ready", { conclusion: "destination_flow_verified" }]
+]) test(`scope test cannot start an exam while ${label}`, async () => {
+  const chrome = fakeChrome(), previous = CONFIG.drive.scopeTest; globalThis.chrome = chrome;
+  CONFIG.drive.scopeTest = true;
+  try {
+    await chrome.storage.local.set({ "uts:drive": { enabled: true, folder: { id: "exam_folder" } }, "uts:drive-status": { state: health },
+      ...(report ? { "uts:drive-scope-probe:last-report": report } : {}) });
+    await import(`../extension/background.js?cleanup-${label.replaceAll(" ", "-")}`);
+    const request = message => new Promise(resolve => chrome.runtime.onMessage.listeners[0](message, { id: chrome.runtime.id, url: chrome.runtime.getURL("popup.html") }, resolve));
+    const result = await request({ type: "START", identity, consent: true, networkNoticeVersion: AI_NOTICE_VERSION });
+    assert.equal(result.ok, false);
+    assert.match(result.error, /pembersihan dummy selesai/);
+    assert.equal((await request({ type: "STATUS" })).value.sessions.length, 0);
+  } finally { CONFIG.drive.scopeTest = previous; delete globalThis.chrome; }
+});
+
+test("scope test still allows local-only exams when Drive is disabled", async () => {
+  const chrome = fakeChrome(), previous = CONFIG.drive.scopeTest; globalThis.chrome = chrome;
+  CONFIG.drive.scopeTest = true;
+  try {
+    await chrome.storage.local.set({ "uts:drive": { enabled: false }, "uts:drive-draft": "" });
+    await import("../extension/background.js?cleanup-local-only");
+    const request = message => new Promise(resolve => chrome.runtime.onMessage.listeners[0](message, { id: chrome.runtime.id, url: chrome.runtime.getURL("popup.html") }, resolve));
+    assert.equal((await request({ type: "START", identity, consent: true, networkNoticeVersion: AI_NOTICE_VERSION })).ok, true);
+    assert.equal((await request({ type: "FINISH" })).ok, true);
+    assert.equal(chrome.downloadMap.size, 2);
+  } finally { CONFIG.drive.scopeTest = previous; delete globalThis.chrome; }
+});
+
 test("countdown interrupted by a worker restart is cleared without creating an exam", async () => {
   const chrome = fakeChrome(); globalThis.chrome = chrome;
   try {
