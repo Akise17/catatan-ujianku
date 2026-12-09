@@ -1,5 +1,15 @@
 # Hasil verifikasi
 
+## Popup ringkas — build uji 1.5.5, 9 Desember 2026
+
+- Panel Session files dihapus dari popup: tidak ada pilihan sesi, nama/link file, rincian video, tautan folder peserta atau daftar ekspor. Status Drive mengikuti sesi selesai terbaru dan hanya menampilkan jumlah seperti **0/3 files sent** / **3/3 file terkirim**. Penyebut mengikuti jumlah file log/video, bukan angka tiga yang dipaksakan.
+- Field This installation's redirect URI beserta tombol salin dan petunjuk teknis dihapus. Helper dan validasi OAuth tetap digunakan di background; panduan pengelola menjelaskan diagnostik di DevTools. Putuskan Google tetap tersedia pada bagian Drive.
+- **149 tes otomatis lulus**, syntax check dan git diff --check lulus. **18 pemeriksaan Chrome headless lulus** pada profil sementara macOS: kontrol lama tidak ada, progres 0/3 saat API gagal, progres 3/3 setelah retry, terjemahan EN/ID, tombol retry tersembunyi setelah berhasil, serta data/video/tujuan subfolder tetap dipertahankan. Google API dan pemilih layar disimulasikan.
+- Tanpa Drive, unduhan JSON/CSV/WebM otomatis tetap lulus. Satu status unduhan JSON yang terputus disuntikkan ke fixture tersimpan; tombol pemulihan membuat unduhan JSON baru tanpa daftar file. Data fixture bukan catatan mahasiswa sungguhan.
+- Paket Chrome, Firefox dan reviewer source dibuat; **30 file executable** direproduksi identik. Lint Firefox **0 error, 1 warning Android**. UI native Firefox, Windows/Linux, login/upload Google nyata dan pipeline aset Store belum diuji ulang untuk perubahan ini. Paket belum dipublikasikan ke Store; instalasi utama tidak di-reload oleh agen.
+
+Artefak lokal: `.build/compact-popup-1.5.5-tests.log`, `.build/compact-popup-1.5.5-chrome.log`, `.build/compact-popup-1.5.5-lint.json`, `.build/popup-1.5.5-transfer.png`.
+
 ## Countdown di tengah halaman ujian — build uji 1.5.4, 9 Desember 2026
 
 - Countdown dipindahkan dari popup ke overlay di tengah viewport tab web aktif. Izin layar tetap diselesaikan dahulu bila rekaman dipilih; angka **3, 2, 1** muncul sebelum log/video dibuat. Popup meminta menutup dirinya setelah overlay tampil. Scripting hanya menambah/menghapus elemen tampilan miliknya melalui isolated world pada frame utama, tanpa membaca isi halaman atau mengirim isi halaman ke background.

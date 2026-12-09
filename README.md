@@ -40,7 +40,7 @@ Catatan Ujianku sudah tersedia di **Mozilla Add-ons**.
 2. Klik **Tambahkan ke Firefox / Add to Firefox**, lalu konfirmasi pemasangan.
 3. Pin **Catatan Ujianku** ke toolbar, lalu buka popup untuk mulai.
 
-Pemasangan dari Add-ons tetap tersedia setelah Firefox ditutup. Rilis publik yang diperiksa pada 4 Desember 2026 adalah **1.4.4**, dengan label **Experimental**. Build uji pengembangan **1.5.4** disiapkan terpisah dan belum diterbitkan ke Store. Untuk pemasangan sementara dan pengembangan, lihat [panduan Firefox](FIREFOX.md).
+Pemasangan dari Add-ons tetap tersedia setelah Firefox ditutup. Rilis publik yang diperiksa pada 4 Desember 2026 adalah **1.4.4**, dengan label **Experimental**. Build uji pengembangan **1.5.5** disiapkan terpisah dan belum diterbitkan ke Store. Untuk pemasangan sementara dan pengembangan, lihat [panduan Firefox](FIREFOX.md).
 
 Untuk paket CRX, lihat [cara memasang CRX](DEVELOPMENT.md#paket-crx). Hasil pengujian per browser/OS dapat dilihat di [catatan pengujian](TESTING.md).
 
@@ -49,7 +49,7 @@ Untuk paket CRX, lihat [cara memasang CRX](DEVELOPMENT.md#paket-crx). Hasil peng
 Semua pengaturan ada di popup yang terbuka saat kamu menekan ikon extension.
 
 1. **Buka Catatan Ujianku.** Bahasa awalnya English; tekan **id** di samping versi untuk bahasa Indonesia.
-2. **Pilih Google Drive jika diperlukan.** Masukkan link folder, lalu tekan **Cek koneksi** dan login dengan akun Google sendiri. Pada build uji 1.5.4, pemilih folder hanya muncul jika Google masih memerlukan izin untuk folder itu. Salin link sebelum Cek koneksi; jika diminta memilih, tempel link di pencarian Google atau buka **Dibagikan kepada saya**, pilih foldernya, lalu **Sisipkan**. Folder boleh milik dosen, asalkan akunmu punya izin upload. Koneksi yang masih valid dipakai ulang. Untuk menyimpan lokal saja, biarkan kosong.
+2. **Pilih Google Drive jika diperlukan.** Masukkan link folder, lalu tekan **Cek koneksi** dan login dengan akun Google sendiri. Pada build uji 1.5.5, pemilih folder hanya muncul jika Google masih memerlukan izin untuk folder itu. Salin link sebelum Cek koneksi; jika diminta memilih, tempel link di pencarian Google atau buka **Dibagikan kepada saya**, pilih foldernya, lalu **Sisipkan**. Folder boleh milik dosen, asalkan akunmu punya izin upload. Koneksi yang masih valid dipakai ulang. Untuk menyimpan lokal saja, biarkan kosong.
 3. **Pilih rekaman layar jika diperlukan.** Mencentang opsi ini belum memulai rekaman.
 4. **Isi nama lengkap, ID, dan kode ujian**, lalu baca dan centang persetujuan pencatatan.
 5. Buka tab ujianmu, lalu tekan **Mulai ujian** di popup. Jika rekaman dipilih, browser akan meminta izin layar sekarang. Pilih **Entire Screen / Seluruh layar**; pilihan tab, jendela aplikasi, atau pembatalan izin membuat ujian belum dimulai. Popup menutup dan hitung mundur **3, 2, 1** tampil besar di tengah halaman ujian. Pencatatan dan video baru dimulai setelahnya. Halaman internal browser dan halaman yang melarang overlay meminta kamu membuka tab web biasa terlebih dahulu.
@@ -57,7 +57,7 @@ Semua pengaturan ada di popup yang terbuka saat kamu menekan ikon extension.
 
 Sesi baru tidak menimpa sesi sebelumnya, meskipun identitas dan kode ujiannya sama.
 
-Build uji **1.5.4** memakai izin terbatas `drive.file`: akses ke item yang dipilih untuk aplikasi dan file yang dibuatnya. Versi sebelum 1.5.0 masih meminta Drive penuh; izin lama perlu dicabut saat menguji migrasi. Orang yang memiliki akses folder tujuan dapat melihat file yang dikirim. Untuk mencabut izin, buka **Informasi koneksi Google → Putuskan Google**, atau gunakan tautan **Kelola akses Google**. Log dan file yang sudah tersimpan tetap ada. Ikuti [uji migrasi Drive](DRIVE-RECORDING.md#uji-migrasi-drivefile) sebelum memakai build baru untuk ujian sungguhan.
+Build uji **1.5.5** memakai izin terbatas `drive.file`: akses ke item yang dipilih untuk aplikasi dan file yang dibuatnya. Versi sebelum 1.5.0 masih meminta Drive penuh; izin lama perlu dicabut saat menguji migrasi. Orang yang memiliki akses folder tujuan dapat melihat file yang dikirim. Untuk mencabut izin, tekan **Putuskan Google**, atau gunakan tautan **Kelola akses Google**. Log dan file yang sudah tersimpan tetap ada. Ikuti [uji migrasi Drive](DRIVE-RECORDING.md#uji-migrasi-drivefile) sebelum memakai build baru untuk ujian sungguhan.
 
 ## Selesai dan simpan hasilnya
 
@@ -70,14 +70,14 @@ Buka lagi popup extension, lalu tekan tombol selesai.
 
 Di Drive, hasilnya masuk ke subfolder **Nama Lengkap - ID**, misalnya **Budi Santoso - 20260001**. Nama file menyertakan identitas sesi agar mudah dibedakan.
 
-Bagian **File sesi / Session files** menyediakan riwayat sesi, status pengiriman, tombol unduh manual, dan pilihan kirim ulang. Data lokal tetap disimpan setelah diunduh atau dikirim.
+Status Drive sesi terakhir cukup menampilkan **0/3 files sent**, lalu bertambah sampai selesai. Jumlah file mengikuti log dan video yang tersedia. Daftar sesi, nama file, dan rincian video tidak ditampilkan. Tombol coba ulang muncul bila pengiriman atau unduhan gagal. Data lokal tetap disimpan setelah diunduh atau dikirim.
 
 Kumpulkan notebook Colab bersama file yang diminta pengajar.
 
 ## Kalau ada kendala
 
-- **Upload belum masuk ke Drive:** periksa status pada File sesi. Jika diminta, tekan Cek koneksi untuk menyambungkan Google kembali, lalu **Send / Retry to Drive** pada sesi yang sama. Tidak perlu memulai ujian baru.
-- **Internet terputus:** file tetap disimpan lokal untuk dicoba kirim lagi. Saat Drive aktif, kegagalan upload tidak memicu unduhan otomatis; tombol unduh manual tetap tersedia.
+- **Upload belum masuk ke Drive:** periksa jumlah file terkirim. Jika diminta, tekan Cek koneksi untuk menyambungkan Google kembali, lalu **Send / Retry to Drive** pada sesi yang sama. Tidak perlu memulai ujian baru.
+- **Internet terputus:** file tetap disimpan lokal untuk dicoba kirim lagi. Saat Drive aktif, kegagalan upload tidak memicu unduhan otomatis; coba ulang pengiriman setelah tersambung kembali.
 - **Rekaman berhenti:** pencatatan aktivitas tetap berjalan. Untuk sesi yang memakai video, gunakan **Lanjutkan rekaman seluruh layar** dan pilih monitor kembali.
 - **Browser ditutup atau restart:** jeda dicatat sebagai interupsi dengan waktu yang tidak pasti. Rekaman layar perlu izin ulang.
 - **Penyimpanan penuh:** extension menampilkan masalahnya dan mempertahankan data yang sudah ada. Download/upload tidak otomatis mengosongkan ruang. Pastikan file sudah aman sebelum menghapus data extension.

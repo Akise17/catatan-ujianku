@@ -54,7 +54,16 @@ Folder `dist/` adalah hasil build lokal dan diabaikan Git. Tautan file di folder
 
 Builder membaca `.env` otomatis. Jika nilainya berubah, build ulang dan Reload extension hasil build. Memuat folder `extension/` langsung tidak membaca `.env`. Edit source/input konfigurasi, bukan `dist/chrome/` atau `dist/firefox/` yang akan diganti saat build.
 
-ID extension dapat berubah saat beralih folder pemasangan atau memakai paket Store. Salin redirect URI dari **Google connection details / Informasi koneksi Google** pada instalasi yang benar, lalu daftarkan persis di Google Cloud. Data lokal antar-ID tidak otomatis berpindah. Akhiri sesi dan pastikan data tersimpan sebelum mengganti instalasi.
+ID extension dapat berubah saat beralih folder pemasangan atau memakai paket Store. Redirect URI disembunyikan dari popup pengguna. Untuk Chrome default, gunakan `https://<ID-extension>.chromiumapp.org/` dengan ID instalasi yang benar dari pengelola extension, lalu daftarkan persis di Google Cloud. Jika memakai override pada .env, periksa config.js hasil build. Untuk nilai efektif Chrome/Firefox, gunakan helper di console background extension seperti contoh berikut. Data lokal antar-ID tidak otomatis berpindah. Akhiri sesi dan pastikan data tersimpan sebelum mengganti instalasi.
+
+Contoh diagnostik di DevTools background/service worker extension (bukan console halaman ujian):
+
+```js
+const auditApi = globalThis.browser || globalThis.chrome;
+const auditConfig = (await import(auditApi.runtime.getURL("config.js"))).CONFIG;
+const auditDrive = await import(auditApi.runtime.getURL("lib/drive.js"));
+auditDrive.oauthRedirect(auditApi, typeof auditApi.runtime.getBrowserInfo === "function" ? "firefox" : "chrome", auditConfig);
+```
 
 Build Chrome/Firefox ZIP memakai Node.js tanpa perintah `zip` sistem. CRX memakai Bash dan executable Chrome; atur `CHROME_BIN` bila perlu. Pada Windows dapat memakai Git Bash/WSL atau fasilitas Pack extension Chrome. Runtime extension tidak memerlukan Node.js atau program pendamping.
 

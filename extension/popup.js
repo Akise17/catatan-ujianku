@@ -1,20 +1,18 @@
 import { t, getLanguage, setLanguage, initializeI18n, LANGUAGE_KEY, translateDocument, translateStored } from "./lib/i18n.js";
 import { getPlatform } from "./lib/platform.js";
-import { CONFIG } from "./config.js";
-import { DRIVE_DATA, oauthRedirect } from "./lib/drive.js";
+import { DRIVE_DATA } from "./lib/drive.js";
 import { AI_NOTICE_VERSION } from "./lib/ai-services.js";
 import { COUNTDOWN_KEY } from "./lib/countdown.js";
 
 const { api, family, label, activeStatus } = getPlatform();
 const $ = id => document.getElementById(id);
-const stateLabel = state => t(({ complete: "ui.complete", in_progress: "ui.downloading", interrupted: "ui.interrupted", recording: "ui.recording" })[state] || "ui.notYet");
 $("extension-version").textContent = `v${api.runtime.getManifest().version}`;
 translateDocument(document, label);
 let latest = null;
 let refreshing = false;
 let busy = false;
 let lastMessage = null;
-let archiveSignature = "";
+let transferSession = null;
 let countingDown = false;
 const mb = value => `${((value || 0) / 1024 / 1024).toFixed(1)} MiB`;
 const when = iso => iso ? new Date(iso).toLocaleString(getLanguage() === "id" ? "id-ID" : "en-US") : "—";
@@ -53,16 +51,6 @@ $("disconnect-google").addEventListener("click", () => action(async () => {
   const result = await send("DRIVE_DISCONNECT");
   message(t(result?.revoked ? "ui.disconnected" : "ui.revokeUnconfirmed"), !result?.revoked);
 }));
-$("copy-redirect").addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText($("oauth-redirect").value);
-    message(t("ui.redirectCopied"));
-  } catch {
-    $("oauth-redirect").focus();
-    $("oauth-redirect").select();
-    message(t("ui.manualCopy"));
-  }
-});
 $("record-screen").addEventListener("change", () => {
   saveDraft().then(() => message(t($("record-screen").checked ? "ui.screenFlag" : "ui.screenFlagOff"))).catch(error => message(error.message, true));
 });
@@ -84,7 +72,6 @@ for (const language of ["en", "id"]) $("language-" + language).addEventListener(
   await send("LANGUAGE_SET", { language });
   setLanguage(language); translateDocument(document, label); renderLanguage();
   if (lastMessage) message(lastMessage.text, lastMessage.error);
-  archiveSignature = ""; $("session-select").dataset.signature = "";
   });
 });
 $("start-form").addEventListener("submit", event => {
@@ -101,49 +88,37 @@ $("finish-button").addEventListener("click", () => action(async () => {
   const drive = result.destination === "drive";
   message(result.mediaError ? t(drive ? "ui.finishedDriveWarning" : "ui.finishedWarning", translateStored(result.mediaError)) : t(drive ? "ui.finishedDrive" : "ui.finished"), !!result.mediaError);
 }));
-for (const format of ["json", "csv"]) $("export-" + format).addEventListener("click", () => action(async () => {
-  const info = await send("EXPORT", { id: $("session-select").value, format });
-  message(info.status === "interrupted" ? info.error : t("ui.downloadStarted", format.toUpperCase()), info.status === "interrupted");
+$("retry-upload").addEventListener("click", () => action(async () => { await send("RETRY_UPLOAD", { id: transferSession.id }); message(t("ui.uploadQueued")); }));
+$("retry-download").addEventListener("click", () => action(async () => {
+  const session = transferSession;
+  for (const format of ["json", "csv"]) if (session.exports[format]?.status === "interrupted") {
+    const info = await send("EXPORT", { id: session.id, format });
+    if (info.status === "interrupted") throw new Error(info.error);
+  }
+  for (const video of latest.videos.filter(row => row.session_id === session.id && row.download?.status === "interrupted")) await send("VIDEO_EXPORT", { id: video.id });
+  message(t("ui.downloadRetryStarted"));
 }));
-$("retry-upload").addEventListener("click", () => action(async () => { await send("RETRY_UPLOAD", { id: $("session-select").value }); message(t("ui.uploadQueued")); }));
 $("retry-storage").addEventListener("click", () => action(() => send("RETRY_STORAGE")));
-$("session-select").addEventListener("change", renderArchive);
 
-function renderArchive() {
+function renderTransfers() {
   if (!latest) return;
-  const id = $("session-select").value;
-  const session = latest.sessions.find(row => row.id === id);
-  $("export-status").textContent = ["json", "csv"].map(format => `${format.toUpperCase()}: ${{ complete: t("ui.complete"), in_progress: t("ui.downloading"), interrupted: t("ui.failedRetry") }[session?.exports[format]?.status] || t("ui.notDownloaded")}`).join(" · ");
+  // status.sessions is newest first. Keep the UI focused on one finished session.
+  transferSession = latest.sessions.find(row => row.status === "ended") || null;
+  const id = transferSession?.id;
+  const videos = latest.videos.filter(row => row.session_id === id && row.bytes);
+  const drive = !!(latest.drive.enabled && latest.drive.folder);
   const jobs = latest.uploads.filter(row => row.session_id === id && row.folder_id === latest.drive.folder?.id);
-  $("upload-status").textContent = jobs.length ? t("ui.sentCount", jobs.filter(row => row.status === "complete").length, jobs.length) : latest.media.uploading ? t("ui.uploading") : translateStored(latest.media.transfer_error) || t("ui.noUploads");
-  const destination = jobs.find(row => row.destination_folder_id);
-  $("upload-destination").hidden = !destination;
-  $("upload-destination").replaceChildren();
-  if (destination) {
-    const link = document.createElement("a");
-    link.href = `https://drive.google.com/drive/folders/${encodeURIComponent(destination.destination_folder_id)}`;
-    link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = destination.destination_folder_name;
-    $("upload-destination").append(t("ui.participantFolder"), link);
-  }
-  $("retry-upload").disabled = busy || !latest.drive.enabled || !id;
-  $("upload-list").replaceChildren(...jobs.map(row => {
-    const li = document.createElement("li");
-    if (row.status === "complete") { const a = document.createElement("a"); a.href = `https://drive.google.com/file/d/${encodeURIComponent(row.file_id)}/view`; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = t("ui.sentFile", row.name); li.append(a); }
-    else li.textContent = `${row.name}: ${translateStored(row.error) || `${mb(row.offset)} / ${mb(row.size)}`}`;
-    return li;
-  }));
-  const videos = latest.videos.filter(row => row.session_id === id);
-  const signature = JSON.stringify([id, getLanguage(), videos]);
-  if (archiveSignature !== signature) {
-    archiveSignature = signature;
-    $("recordings").replaceChildren(...videos.map(row => {
-      const div = document.createElement("div"); div.className = "recording";
-      const text = document.createElement("p"); text.className = "small"; text.textContent = t("ui.videoSummary", row.name, mb(row.bytes), stateLabel(row.state), row.error ? ` · ${translateStored(row.error)}` : "", stateLabel(row.download?.status));
-      const button = document.createElement("button"); button.className = "secondary"; button.textContent = t("ui.downloadVideo"); button.disabled = row.state === "recording" || !row.bytes;
-      button.addEventListener("click", () => action(async () => { await send("VIDEO_EXPORT", { id: row.id }); message(t("ui.videoDownloadStarted")); }));
-      div.append(text, button); return div;
-    }));
-  }
+  const total = Math.max(2 + videos.length, jobs.length);
+  const sent = jobs.filter(row => row.status === "complete").length;
+  const failedUpload = jobs.some(row => row.status === "error") || (!jobs.length && !!latest.media.transfer_error);
+  const failedDownload = ["json", "csv"].some(format => transferSession?.exports[format]?.status === "interrupted") || videos.some(row => row.download?.status === "interrupted");
+  $("upload-status").hidden = !id || !drive;
+  $("upload-status").textContent = id && drive ? t("ui.sentCount", sent, total) : "";
+  $("retry-upload").hidden = !id || !drive || !failedUpload;
+  $("retry-upload").disabled = busy || latest.media.uploading;
+  $("retry-download").hidden = !id || !failedDownload;
+  $("retry-download").disabled = busy;
+  $("transfer-panel").hidden = !id || (!drive && !failedDownload);
 }
 async function refresh() {
   if (refreshing) return;
@@ -176,6 +151,8 @@ async function refresh() {
     $("drive-status").textContent = translateStored(latest.drive.health?.message) || (latest.drive.enabled ? t("ui.folderName", latest.drive.folder.name) : t("drive.disabled"));
     if (latest.drive.enabled && !latest.drive.connected) $("drive-status").textContent += ` ${t("ui.reconnectHelp")}`;
     $("check-drive").disabled = busy;
+    $("disconnect-google").hidden = !latest.drive.enabled && !latest.drive.connected;
+    $("disconnect-google").disabled = busy;
     renderLanguage();
     $("start-form").hidden = !!active; $("finish-panel").hidden = !active;
     const driveEnabled = !!(latest.drive.enabled && latest.drive.folder);
@@ -185,15 +162,7 @@ async function refresh() {
     $("retry-storage").hidden = !(latest.error || current?.status === "paused_storage");
     $("warning").hidden = !(latest.error || latest.storage_warning || current?.status === "paused_storage");
     $("warning").textContent = translateStored(latest.error) || t("ui.storageWarning");
-    const ended = latest.sessions.filter(row => row.status === "ended");
-    const previous = $("session-select").value;
-    if ($("session-select").dataset.signature !== ended.map(row => row.id).join()) {
-      $("session-select").replaceChildren(...ended.map(row => { const option = document.createElement("option"); option.value = row.id; option.textContent = `${row.identity.nim} · ${row.identity.kode_ujian} · ${when(row.started_at)}`; return option; }));
-      if (ended.some(row => row.id === previous)) $("session-select").value = previous;
-      $("session-select").dataset.signature = ended.map(row => row.id).join();
-    }
-    $("archive-panel").hidden = !ended.length;
-    renderArchive();
+    renderTransfers();
   } catch (error) { message(error.message, true); }
   finally { refreshing = false; }
 }
@@ -204,7 +173,6 @@ async function refresh() {
   $("folder-link").value = saved["uts:drive-draft"] || saved["uts:drive"]?.folder?.link || "";
   const draft = saved["uts:identity-draft"];
   if (draft) { $("nama").value = draft.identity?.nama || ""; $("nim").value = draft.identity?.nim || ""; $("kode-ujian").value = draft.identity?.kode_ujian || ""; $("consent").checked = !!draft.consent; $("record-screen").checked = !!draft.recordScreen; }
-  $("oauth-redirect").value = oauthRedirect(api, family, CONFIG);
   await refresh();
 })().catch(error => message(error.message, true));
 api.storage.onChanged.addListener((changes, area) => {
@@ -212,7 +180,6 @@ api.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes[LANGUAGE_KEY]) {
     setLanguage(changes[LANGUAGE_KEY].newValue); translateDocument(document, label); renderLanguage();
     if (lastMessage) message(lastMessage.text, lastMessage.error);
-    archiveSignature = ""; $("session-select").dataset.signature = "";
   }
   if (area === "local" || area === "session") refresh();
 });

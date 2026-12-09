@@ -61,17 +61,10 @@ await waitFor(evaluate, `document.querySelector('#status') && document.querySele
 const extensionVersion = await evaluate(`chrome.runtime.getManifest().version`);
 assert.equal(extensionVersion,JSON.parse(await readFile(path.join(root,'extension/manifest.json'),'utf8')).version);
 assert.equal(await evaluate(`document.querySelector('#extension-version').textContent`),`v${extensionVersion}`);
-await evaluate(`document.querySelector('details.configuration').open=true;Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.copiedRedirect=text;}}});document.querySelector('#copy-redirect').click();`);
-await waitFor(evaluate, `document.querySelector('#message').textContent.includes('Redirect URI copied')`);
-const redirectDiagnostic = await evaluate(`(async()=>{const {CONFIG}=await import('./config.js');const {oauthRedirect}=await import('./lib/drive.js');const expected=oauthRedirect(chrome,'chrome',CONFIG);return {expected,copied:window.copiedRedirect,displayed:document.querySelector('#oauth-redirect').value,version:chrome.runtime.getManifest().version,id:chrome.runtime.id};})()`);
-assert.equal(redirectDiagnostic.copied,redirectDiagnostic.expected);
-assert.equal(redirectDiagnostic.displayed,redirectDiagnostic.expected);
-await evaluate(`navigator.clipboard.writeText=async()=>{throw Error('Clipboard blocked');};document.querySelector('#copy-redirect').click();`);
-await waitFor(evaluate, `document.querySelector('#message').textContent.includes('Copy the selected URI manually')`);
-assert.equal(await evaluate(`document.activeElement.id`),'oauth-redirect');
-assert.equal(await evaluate(`document.querySelector('#oauth-redirect').selectionEnd`),redirectDiagnostic.expected.length);
-await evaluate(`document.querySelector('details.configuration').open=false;document.querySelector('#message').hidden=true;`);
-console.log('manifest version displayed; copied redirect matches OAuth; manual copy fallback PASS');
+assert.equal(await evaluate(`!!document.querySelector('#oauth-redirect, #copy-redirect, #archive-panel, #session-select, #upload-list, #recordings')`),false);
+assert.equal(await evaluate(`document.body.textContent.includes("This installation's redirect URI")`),false);
+const redirectDiagnostic = await evaluate(`(async()=>{const {CONFIG}=await import('./config.js');const {oauthRedirect}=await import('./lib/drive.js');return {expected:oauthRedirect(chrome,'chrome',CONFIG),version:chrome.runtime.getManifest().version,id:chrome.runtime.id};})()`);
+console.log('manifest version displayed; session file lists and redirect controls absent PASS');
 await page.call('Emulation.setDeviceMetricsOverride',{width:390,height:600,deviceScaleFactor:2,mobile:false});
 await evaluate(`window.scrollTo(0,0);document.body.scrollTop=0;document.documentElement.scrollTop=0;`);
 const initialShot=await page.call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
@@ -194,6 +187,8 @@ assert.equal(driveResult.row.state,'complete');assert.ok(driveResult.row.bytes>0
 assert.equal(driveResult.row.download,undefined);assert.ok(driveResult.jobs.every(r=>r.status==='error'));
 assert.equal(driveResult.session.exports.json,undefined);assert.equal(driveResult.session.exports.csv,undefined);
 assert.equal(await evaluate(`document.querySelector('#screen-error').hidden`),true,'Drive errors must not become capture errors');
+assert.equal(await evaluate(`document.querySelector('#upload-status').textContent`),'0/3 files sent');
+assert.equal(await evaluate(`document.querySelector('#retry-upload').hidden`),false);
 console.log('Drive-enabled finish preserves JSON/CSV/video locally and queues three assets with zero automatic downloads, even offline PASS');
 await inHost(`(async()=>{
  const {DriveClient}=await import('./lib/drive.js');let n=0;window.testDriveFolders={};window.testFolderCreates=0;window.testUploadParents=[];
@@ -217,9 +212,17 @@ console.log('popup Drive retry with mocked API completes persisted three-file qu
 const participantFolder = await inHost(`(async()=>{const {MediaStore}=await import('./lib/media-store.js');return{folders:Object.values(window.testDriveFolders),creates:window.testFolderCreates,parents:window.testUploadParents,cache:await new MediaStore().all('participant_folders')};})()`);
 assert.equal(participantFolder.creates,1);assert.equal(participantFolder.folders[0].name,'Browser Test - TEST-POPUP');assert.equal(participantFolder.folders[0].parents[0],'TEST-FOLDER');
 assert.equal(participantFolder.parents.length,3);assert.ok(participantFolder.parents.every(id=>id===participantFolder.folders[0].id));assert.equal(participantFolder.cache[0].state,'ready');
-assert.equal(await evaluate(`document.querySelector('#upload-destination a').textContent`),'Browser Test - TEST-POPUP');
-assert.ok((await evaluate(`document.querySelector('#upload-destination a').href`)).endsWith(participantFolder.folders[0].id));
-console.log('participant folder persisted; JSON/CSV/WebM share its destination and popup link PASS (Drive API simulated)');
+assert.equal(await evaluate(`!!document.querySelector('#upload-destination')`),false);
+assert.equal(await evaluate(`document.querySelector('#upload-status').textContent`),'3/3 files sent');
+assert.equal(await evaluate(`document.querySelector('#retry-upload').hidden`),true);
+await evaluate(`document.querySelector('#language-id').click()`);
+await waitFor(evaluate, `document.querySelector('#upload-status').textContent==='3/3 file terkirim' && !document.querySelector('#check-drive').disabled`);
+await evaluate(`document.querySelector('#language-en').click()`);
+await waitFor(evaluate, `document.querySelector('#upload-status').textContent==='3/3 files sent' && !document.querySelector('#check-drive').disabled`);
+await evaluate(`document.querySelector('#transfer-panel').scrollIntoView({block:'center'})`);
+const transferShot=await page.call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+await writeFile(`.build/popup-${extensionVersion}-transfer.png`,Buffer.from(transferShot.data,'base64'));
+console.log('participant folder persists without file/folder details; compact counts and retry visibility work in EN/ID PASS');
 assert.equal(await evaluate(`(async()=>{return(await chrome.downloads.search({})).length;})()`),0,'Drive upload/retry must not trigger downloads');
 await evaluate(`chrome.storage.local.set({'uts:drive':{enabled:false,folder:null}})`);
 await waitFor(evaluate, `(async()=>{return !(await chrome.runtime.sendMessage({type:'STATUS'})).value.drive.enabled;})()`);
@@ -261,6 +264,13 @@ assert.equal(await onExam(`document.querySelector('[data-catatan-ujianku-countdo
 await waitFor(onExam, `!document.querySelector('[data-catatan-ujianku-countdown]')`,6000);
 assert.equal(await onExam(`!!document.querySelector('[data-catatan-ujianku-countdown]')`),false);
 console.log('Indonesian overlay uses translated text and self-cleans without background updates PASS');
+await waitFor(evaluate, `(async()=>{return(await chrome.downloads.search({})).every(row=>row.state==='complete');})()`);
+const beforeRetry=await evaluate(`(async()=>{const status=(await chrome.runtime.sendMessage({type:'STATUS'})).value;const key='uts:session:'+status.current_session_id;const session=(await chrome.storage.local.get(key))[key];session.exports.json.status='interrupted';session.exports.json.error='TEST_DOWNLOAD_INTERRUPTED';await chrome.storage.local.set({[key]:session});return(await chrome.downloads.search({})).length;})()`);
+await waitFor(evaluate, `!document.querySelector('#retry-download').hidden`);
+assert.equal(await evaluate(`document.querySelector('#upload-status').hidden`),true);
+await evaluate(`document.querySelector('#retry-download').click()`);
+await waitFor(evaluate, `(async()=>{return document.querySelector('#retry-download').hidden&&(await chrome.downloads.search({})).length===${beforeRetry+1};})()`);
+console.log('local interrupted JSON download retries through one recovery button without a file list PASS');
 
 await page.call('Emulation.setDeviceMetricsOverride',{width:390,height:600,deviceScaleFactor:2,mobile:false});
 await evaluate(`window.scrollTo(0,0)`);

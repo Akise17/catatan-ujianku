@@ -43,7 +43,7 @@ async function shot(language, phase, kind='screenshot') {
   if(kind==='screenshot') {
     await evaluate(`document.querySelector('#app').contentDocument.querySelector('#language-${language}').click()`);
     await waitFor(`document.querySelector('#app').contentDocument.documentElement.lang===${JSON.stringify(language)} && !document.querySelector('#app').contentDocument.querySelector('#language-${language}').disabled`);
-    const selector = {identity:'#start-form',active:'.panel',finished:'#archive-panel'}[phase];
+    const selector = {identity:'#start-form',active:'.panel',finished:'.panel'}[phase];
     await evaluate(`(()=>{const doc=document.querySelector('#app').contentDocument;doc.activeElement?.blur();doc.defaultView.scrollTo(0,${selector ? `doc.querySelector(${JSON.stringify(selector)}).offsetTop-12` : '0'});})()`);
   }
   await evaluate(`Promise.all([...document.images].map(image=>image.decode().catch(()=>{}))).then(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))`);
@@ -83,8 +83,7 @@ try {
   await waitFor(`chrome.runtime.sendMessage({type:'STATUS'}).then(result=>result.value.sessions.some(session=>session.status!=='ended'&&session.event_count>=2))`);
   for(const language of ['en','id']) await shot(language,'active');
   await evaluate(`document.querySelector('#app').contentDocument.querySelector('#finish-button').click()`);
-  await waitFor(`document.querySelector('#app').contentDocument.querySelector('#archive-panel').hidden===false`);
-  await waitFor(`document.querySelector('#app').contentDocument.querySelector('#export-status').textContent.includes('JSON:') && document.querySelector('#app').contentDocument.querySelector('#finish-panel').hidden`);
+  await waitFor(`document.querySelector('#app').contentDocument.querySelector('#finish-panel').hidden`);
   await waitFor(`chrome.downloads.search({}).then(files=>files.length===2&&files.every(file=>file.state==='complete'))`);
   for(const language of ['en','id']) await shot(language,'finished');
   for(const language of ['en','id']) {await shot(language,'setup','small');await shot(language,'setup','marquee');}
