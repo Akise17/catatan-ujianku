@@ -18,11 +18,11 @@ Satu paket untuk Firefox **desktop 140+** pada ketiga OS. Tidak memerlukan aplik
 
 Rekaman background memakai Firefox mediaSource screen jika API tersedia; tidak membuka halaman lain dan tidak fallback ke kamera. Jika browser menolak permintaan background/sumber tidak terverifikasi, tampilkan error; pengguna masih bisa memakai log tanpa video. Tidak ada klaim uji sintetis Chrome membuktikan jalur Firefox bekerja.
 
-Build uji terbaru **1.5.5** merapikan popup menjadi jumlah file terkirim dan menghapus field redirect. Paket dan lint sudah diperiksa; UI Firefox native untuk perubahan ini belum diuji ulang.
+Build uji terbaru **1.5.6** menyusun ulang popup, menampilkan indikator koneksi dengan tooltip dan timer rekaman, serta mempertahankan status file ringkas. Paket dan lint sudah diperiksa; UI Firefox native untuk perubahan ini belum diuji ulang.
 
 ## Memasang sementara untuk pengembangan
 
-1. Jalankan `npm run build:firefox` dari source project. Hasilnya ada di `dist/firefox/` dan paket `dist/catatan-ujianku-firefox-1.5.5-unsigned.xpi` / `.zip`. Folder `dist/` tidak disertakan di GitHub.
+1. Jalankan `npm run build:firefox` dari source project. Hasilnya ada di `dist/firefox/` dan paket `dist/catatan-ujianku-firefox-1.5.6-unsigned.xpi` / `.zip`. Folder `dist/` tidak disertakan di GitHub.
 2. Buka `about:debugging#/runtime/this-firefox`.
 3. Pilih **Load Temporary Add-on**, pilih XPI atau manifest.json dari folder ekstrak/dist/firefox.
 4. Pin extension ke toolbar, lalu gunakan popup. Temporary add-on hilang saat restart Firefox. Data pengaya sementara juga dapat hilang ketika add-on dihapus; ekspor sebelum mengakhirinya.

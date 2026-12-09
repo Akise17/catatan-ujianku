@@ -1,5 +1,15 @@
 # Hasil verifikasi
 
+## Urutan popup, indikator Drive dan timer rekaman — build uji 1.5.6, 9 Desember 2026
+
+- Popup mengikuti urutan Drive, nama, ID/kode ujian, flag layar, persetujuan, Start, counter file, Send/Retry, Session Log dan footer MIT. Detail akses Google berada di dalam detail Session Log. Catatan Drive dipendekkan; petunjuk lengkap tersedia lewat ikon informasi pada hover/fokus keyboard.
+- Status Drive berupa titik merah/hijau dengan label aksesibel dan tooltip detail. Hijau mensyaratkan folder input cocok dengan tujuan terverifikasi, pemeriksaan terakhir berhasil dan token valid. Token kedaluwarsa, error pemeriksaan dan pergantian folder menghasilkan merah dengan alasan yang sesuai. Tidak melakukan ping jaringan terus-menerus atau meminta scope baru. Hasil Cek koneksi tidak lagi menambahkan banner detail di alur formulir.
+- Timer HH:MM:SS muncul pada Session Log saat video benar-benar aktif. Timer memakai waktu mulai video yang tersimpan, memperbarui tampilan setiap detik dan tidak reset saat popup dibuka kembali. Timer disembunyikan setelah rekaman selesai dan pada sesi tanpa video. Rekaman yang dilanjutkan menjadi segmen baru dengan timer baru.
+- **149 tes otomatis, syntax check dan git diff --check lulus.** Satu ekspektasi tes lama diperbarui agar flag layar berada setelah identitas sesuai permintaan. **20 pemeriksaan Chrome headless lulus** pada profil sementara macOS, termasuk urutan DOM, dua kolom ID/kode, warna aktual indikator, tooltip lewat hover/fokus, token valid/kedaluwarsa, error folder, folder baru, Send/Retry, serta timer yang terus berjalan setelah dokumen popup ditutup dan dibuka kembali.
+- Pengujian indikator menggunakan status/token dummy yang disimpan di fixture; Google API dan pemilih layar disimulasikan. Paket Chrome/Firefox dan reviewer source berhasil dibuat, **30 file executable** direproduksi identik. Lint Firefox **0 error, 1 warning Android**. UI Firefox native, Windows/Linux, login/upload Google nyata dan aset Store belum diuji ulang. Instalasi utama tidak di-reload dan paket belum diterbitkan ke Store.
+
+Artefak lokal: `.build/ordered-popup-1.5.6-tests.log`, `.build/ordered-popup-1.5.6-chrome.log`, `.build/ordered-popup-1.5.6-lint.json`, `.build/popup-1.5.6-start.png`, `.build/popup-1.5.6-drive-tooltip.png`.
+
 ## Popup ringkas — build uji 1.5.5, 9 Desember 2026
 
 - Panel Session files dihapus dari popup: tidak ada pilihan sesi, nama/link file, rincian video, tautan folder peserta atau daftar ekspor. Status Drive mengikuti sesi selesai terbaru dan hanya menampilkan jumlah seperti **0/3 files sent** / **3/3 file terkirim**. Penyebut mengikuti jumlah file log/video, bukan angka tiga yang dipaksakan.

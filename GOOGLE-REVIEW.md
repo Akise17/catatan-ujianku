@@ -1,6 +1,6 @@
 # Bahan review migrasi Google Drive
 
-**9 Desember 2026 — build uji 1.5.5.** Reviewer meminta migrasi dari full Drive ke `drive.file` dalam email 8 Desember. Source sekarang meminta hanya `https://www.googleapis.com/auth/drive.file` dan memakai login biasa sebelum menentukan kebutuhan Picker melalui Drive API. Paket belum diterbitkan ke Store, konfigurasi Cloud belum diubah oleh perubahan source, dan keberhasilan OAuth/upload Google nyata belum dikonfirmasi.
+**9 Desember 2026 — build uji 1.5.6.** Reviewer meminta migrasi dari full Drive ke `drive.file` dalam email 8 Desember. Source sekarang meminta hanya `https://www.googleapis.com/auth/drive.file` dan memakai login biasa sebelum menentukan kebutuhan Picker melalui Drive API. Paket belum diterbitkan ke Store, konfigurasi Cloud belum diubah oleh perubahan source, dan keberhasilan OAuth/upload Google nyata belum dikonfirmasi.
 
 Branding telah disetujui. Homepage dan branding berstatus complete pada pemeriksaan Console 7 Desember; privacy, fungsi, kesesuaian data, minimum scope dan persyaratan tambahan masih direview. Persetujuan branding bukan persetujuan full Drive.
 

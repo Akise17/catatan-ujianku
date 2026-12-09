@@ -1,6 +1,6 @@
 import { t, getLanguage, setLanguage, initializeI18n, LANGUAGE_KEY, translateDocument, translateStored } from "./lib/i18n.js";
 import { getPlatform } from "./lib/platform.js";
-import { DRIVE_DATA } from "./lib/drive.js";
+import { DRIVE_DATA, parseFolderLink } from "./lib/drive.js";
 import { AI_NOTICE_VERSION } from "./lib/ai-services.js";
 import { COUNTDOWN_KEY } from "./lib/countdown.js";
 
@@ -14,6 +14,7 @@ let busy = false;
 let lastMessage = null;
 let transferSession = null;
 let countingDown = false;
+let driveCheckError = null;
 const mb = value => `${((value || 0) / 1024 / 1024).toFixed(1)} MiB`;
 const when = iso => iso ? new Date(iso).toLocaleString(getLanguage() === "id" ? "id-ID" : "en-US") : "—";
 async function send(type, data = {}) {
@@ -42,11 +43,14 @@ $("drive-form").addEventListener("submit", event => {
   // Firefox memerlukan permintaan ini langsung dalam handler klik.
   const permission = link && family === "firefox" ? api.permissions.request({ data_collection: DRIVE_DATA }) : Promise.resolve(true);
   action(async () => {
-    if (!await permission) throw new Error(t("ui.dataDenied"));
-    await send("DRIVE_CHECK", { link, consent: true });
-    message(link ? t("ui.connected") : t("ui.driveDisabled"));
+    driveCheckError = null;
+    try {
+      if (!await permission) throw new Error(t("ui.dataDenied"));
+      await send("DRIVE_CHECK", { link, consent: true });
+    } catch (error) { driveCheckError = error.message; }
   });
 });
+$("folder-link").addEventListener("input", () => { driveCheckError = null; renderDriveStatus(); });
 $("disconnect-google").addEventListener("click", () => action(async () => {
   const result = await send("DRIVE_DISCONNECT");
   message(t(result?.revoked ? "ui.disconnected" : "ui.revokeUnconfirmed"), !result?.revoked);
@@ -114,11 +118,50 @@ function renderTransfers() {
   const failedDownload = ["json", "csv"].some(format => transferSession?.exports[format]?.status === "interrupted") || videos.some(row => row.download?.status === "interrupted");
   $("upload-status").hidden = !id || !drive;
   $("upload-status").textContent = id && drive ? t("ui.sentCount", sent, total) : "";
-  $("retry-upload").hidden = !id || !drive || !failedUpload;
-  $("retry-upload").disabled = busy || latest.media.uploading;
+  $("retry-upload").hidden = !id || !drive;
+  const sendLabel = failedUpload ? "ui.retry" : "ui.send";
+  $("retry-upload").dataset.i18n = sendLabel;
+  $("retry-upload").textContent = t(sendLabel);
+  $("retry-upload").disabled = busy || latest.media.uploading || sent >= total;
   $("retry-download").hidden = !id || !failedDownload;
   $("retry-download").disabled = busy;
   $("transfer-panel").hidden = !id || (!drive && !failedDownload);
+}
+function renderDriveStatus() {
+  if (!latest) return;
+  const drive = latest.drive;
+  const link = $("folder-link").value.trim();
+  let matches = false, relevantHealth = !drive.draft;
+  try {
+    const requested = parseFolderLink(link).id;
+    matches = requested === drive.folder?.id;
+    if (drive.draft) relevantHealth = requested === parseFolderLink(drive.draft).id;
+  } catch {}
+  const connected = !!(matches && relevantHealth && drive.enabled && drive.connected && drive.health?.state === "ready" && !driveCheckError);
+  let detail;
+  if (!link) detail = t("drive.disabled");
+  else if (driveCheckError) detail = translateStored(driveCheckError);
+  else if (relevantHealth && drive.health?.state === "checking") detail = translateStored(drive.health.message);
+  else if (relevantHealth && drive.health?.state === "error") detail = translateStored(drive.health.message);
+  else if (!matches || !relevantHealth) detail = t("ui.driveCheckNeeded");
+  else if (!drive.connected) detail = t("drive.reconnect");
+  else detail = translateStored(drive.health?.message) || t("ui.driveNotConnected");
+  $("drive-indicator").dataset.connected = String(connected);
+  const statusLabel = connected ? "ui.driveConnectedLabel" : "ui.driveNotConnectedLabel";
+  $("drive-indicator").setAttribute("data-i18n-aria-label", statusLabel);
+  $("drive-indicator").setAttribute("aria-label", t(statusLabel));
+  $("drive-status").textContent = detail;
+}
+function renderRecordingTimer() {
+  const video = latest?.media.phase === "recording" && latest.videos.find(row => row.state === "recording" && row.session_id === latest.media.session_id);
+  const started = Date.parse(video?.started_at);
+  const visible = !!video && Number.isFinite(started);
+  $("recording-timer").hidden = !visible;
+  if (!visible) return;
+  // Use the saved video start, so reopening the popup never resets the clock.
+  const seconds = Math.max(0, Math.floor((Date.now() - started) / 1000));
+  $("recording-elapsed").textContent = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(value => String(value).padStart(2, "0")).join(":");
+  $("recording-elapsed").setAttribute("datetime", `PT${seconds}S`);
 }
 async function refresh() {
   if (refreshing) return;
@@ -140,6 +183,7 @@ async function refresh() {
     $("video-storage").textContent = `${mb(latest.videos.reduce((sum, row) => sum + row.bytes, 0))} / ${mb(latest.video_budget_bytes)}`;
     $("screen-status").hidden = latest.media.phase === "idle" && !current;
     $("screen-status").textContent = { idle: t("ui.screenIdle"), selecting: t("ui.screenSelecting"), ready: t("ui.screenReady"), starting: t("ui.screenStarting"), recording: t("ui.screenRecording") }[latest.media.phase] || t("ui.screenIdle");
+    renderRecordingTimer();
     if (active) $("record-screen").checked = !!current.record_screen_requested;
     const preparing = ["selecting", "ready", "starting"].includes(latest.media.phase);
     $("record-screen").disabled = busy || active || preparing;
@@ -148,8 +192,7 @@ async function refresh() {
     $("resume-screen").disabled = busy;
     $("screen-error").hidden = !latest.media.error;
     $("screen-error").textContent = translateStored(latest.media.error);
-    $("drive-status").textContent = translateStored(latest.drive.health?.message) || (latest.drive.enabled ? t("ui.folderName", latest.drive.folder.name) : t("drive.disabled"));
-    if (latest.drive.enabled && !latest.drive.connected) $("drive-status").textContent += ` ${t("ui.reconnectHelp")}`;
+    renderDriveStatus();
     $("check-drive").disabled = busy;
     $("disconnect-google").hidden = !latest.drive.enabled && !latest.drive.connected;
     $("disconnect-google").disabled = busy;
@@ -184,3 +227,4 @@ api.storage.onChanged.addListener((changes, area) => {
   if (area === "local" || area === "session") refresh();
 });
 setInterval(refresh, 2000);
+setInterval(renderRecordingTimer, 1000);

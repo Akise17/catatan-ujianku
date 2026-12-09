@@ -131,7 +131,7 @@ test("UI dan paket tidak memuat halaman setting/kode dosen; source berlisensi MI
   const html = await readFile(new URL("../extension/popup.html", import.meta.url), "utf8");
   const background = await readFile(new URL("../extension/background.js", import.meta.url), "utf8");
   assert.ok(html.indexOf('id="folder-link"') < html.indexOf('id="record-screen"'));
-  assert.ok(html.indexOf('id="record-screen"') < html.indexOf('id="nama"'));
+  assert.ok(html.indexOf('id="kode-ujian"') < html.indexOf('id="record-screen"'));
   assert.doesNotMatch(html, /type="password"|open-tools|tools\.html/);
   assert.doesNotMatch(background, /tabs\.create|windows\.create|lecturerCode|checkCode/);
   const manifest = JSON.parse(await readFile(new URL("../extension/manifest.json", import.meta.url), "utf8"));

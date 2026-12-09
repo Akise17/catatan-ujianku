@@ -11,38 +11,38 @@
     <div class="brand-title"><img class="brand-logo" src="icons/logo.png" width="28" height="28" alt=""><h1 data-i18n="ui.title"></h1></div><p data-i18n="ui.subtitle"></p>
   </header>
   <main>
-    <div id="message" role="status" aria-live="polite" hidden></div><div id="warning" role="alert" hidden></div>
-    <section class="panel" data-i18n-aria-label="ui.statusLabel">
-      <div class="status-row"><strong id="status" data-i18n="ui.loading"></strong><span id="event-count"></span></div>
-      <p id="screen-status" class="small" role="status"></p>
-      <details><summary data-i18n="ui.details"></summary><p id="identity-summary" class="small"></p><p id="activity-summary" class="small"></p><dl>
-        <div><dt data-i18n="ui.lastHeartbeat"></dt><dd id="heartbeat">—</dd></div>
-        <div><dt data-i18n="ui.aiRequests"></dt><dd id="network-count">0</dd></div>
-        <div><dt data-i18n="ui.logStorage"></dt><dd id="storage">—</dd></div>
-        <div><dt data-i18n="ui.videoStorage"></dt><dd id="video-storage">—</dd></div>
-      </dl><p id="network-services" class="small"></p><p id="network-warning" class="small" role="alert" hidden></p></details>
-      <button id="retry-storage" class="secondary" hidden data-i18n="ui.retryStorage"></button>
-    </section>
     <form id="drive-form" novalidate>
-      <label for="folder-link" data-i18n="ui.folderLabel"></label>
+      <div class="field-heading"><label for="folder-link" data-i18n="ui.folderLabel"></label><span class="tooltip-wrap"><button id="drive-indicator" type="button" class="icon-button connection-indicator" data-connected="false" data-i18n-aria-label="ui.driveNotConnectedLabel" aria-describedby="drive-status"><span class="connection-dot" aria-hidden="true"></span></button><span id="drive-status" class="tooltip" role="tooltip"></span></span></div>
       <div class="connection-row"><input id="folder-link" type="url" maxlength="2048" data-i18n-placeholder="ui.folderPlaceholder"><button type="submit" id="check-drive" class="secondary" data-i18n="ui.checkConnection"></button></div>
-      <p class="small" data-i18n="ui.driveHelp"></p><p id="drive-status" class="small" role="status"></p>
-      <p class="small"><a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer" data-i18n="ui.manageGoogleAccess"></a></p>
-      <button id="disconnect-google" type="button" class="secondary" hidden data-i18n="ui.disconnect"></button>
+      <div class="drive-note"><span data-i18n="ui.driveHelpShort"></span><span class="tooltip-wrap help-tooltip"><button id="drive-help-trigger" type="button" class="icon-button" data-i18n-aria-label="ui.driveHelpDetails" aria-describedby="drive-help"><svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5m0-8v.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><span id="drive-help" class="tooltip" role="tooltip" data-i18n="ui.driveHelp"></span></span></div>
     </form>
-    <label class="consent screen-option"><input id="record-screen" type="checkbox"><span><strong data-i18n="ui.screenOption"></strong><br><span data-i18n="ui.screenHelp"></span></span></label>
-    <p id="screen-error" class="small" role="alert" hidden></p>
     <form id="start-form" novalidate>
       <label for="nama" data-i18n="ui.fullName"></label><input id="nama" name="nama" autocomplete="name" maxlength="120" required>
       <div class="two-columns"><div><label for="nim" data-i18n="ui.studentId"></label><input id="nim" name="nim" maxlength="64" required></div><div><label for="kode-ujian" data-i18n="ui.examCode"></label><input id="kode-ujian" name="kode_ujian" maxlength="64" required></div></div>
+      <label class="consent screen-option"><input id="record-screen" type="checkbox"><span><strong data-i18n="ui.screenOption"></strong><br><span data-i18n="ui.screenHelp"></span></span></label>
       <label class="consent"><input id="consent" type="checkbox" required><span data-i18n="ui.consent"></span></label>
       <button id="start-button" type="submit" data-i18n="ui.start"></button>
     </form>
     <section id="finish-panel" hidden><p class="small" data-i18n="ui.backgroundHelp"></p><button id="resume-screen" class="secondary" hidden data-i18n="ui.resumeScreen"></button><button id="finish-button" data-i18n="ui.finish"></button><p id="finish-help" class="small" data-i18n="ui.finishHelp"></p></section>
     <section id="transfer-panel" class="transfers" hidden>
       <p id="upload-status" class="small" role="status" hidden></p>
-      <button id="retry-upload" class="secondary" hidden data-i18n="ui.retryUpload"></button>
+      <button id="retry-upload" class="secondary" hidden data-i18n="ui.send"></button>
       <button id="retry-download" class="secondary" hidden data-i18n="ui.retryDownload"></button>
+    </section>
+    <section id="session-log" class="panel" data-i18n-aria-label="ui.statusLabel">
+      <h2 data-i18n="ui.sessionLog"></h2>
+      <div class="status-row"><strong id="status" data-i18n="ui.loading"></strong><span id="event-count"></span></div>
+      <div id="message" role="status" aria-live="polite" hidden></div><div id="warning" role="alert" hidden></div>
+      <p id="screen-error" class="small" role="alert" hidden></p>
+      <p id="screen-status" class="small" role="status"></p>
+      <div id="recording-timer" class="recording-timer" hidden><span data-i18n="ui.recordingDuration"></span><time id="recording-elapsed" role="timer" aria-live="off"></time></div>
+      <details><summary data-i18n="ui.details"></summary><p id="identity-summary" class="small"></p><p id="activity-summary" class="small"></p><dl>
+        <div><dt data-i18n="ui.lastHeartbeat"></dt><dd id="heartbeat">—</dd></div>
+        <div><dt data-i18n="ui.aiRequests"></dt><dd id="network-count">0</dd></div>
+        <div><dt data-i18n="ui.logStorage"></dt><dd id="storage">—</dd></div>
+        <div><dt data-i18n="ui.videoStorage"></dt><dd id="video-storage">—</dd></div>
+      </dl><p id="network-services" class="small"></p><p id="network-warning" class="small" role="alert" hidden></p><div class="google-actions"><a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer" data-i18n="ui.manageGoogleAccess"></a><button id="disconnect-google" type="button" class="secondary" hidden data-i18n="ui.disconnect"></button></div></details>
+      <button id="retry-storage" class="secondary" hidden data-i18n="ui.retryStorage"></button>
     </section>
   </main>
   <footer><span data-i18n="ui.footer"></span><div><a href="https://catatan-ujianku.jagaiot.com/privacy.html" target="_blank" rel="noopener noreferrer" data-i18n="ui.privacyPolicy"></a></div></footer>

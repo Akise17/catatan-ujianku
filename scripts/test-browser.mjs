@@ -89,8 +89,36 @@ console.log('compact en/id links sit left of version; banner removed; ID label P
 
 
 assert.equal(await evaluate(`!!document.querySelector('input[type=password]')`),false);
-assert.equal(await evaluate(`document.querySelector('#folder-link').compareDocumentPosition(document.querySelector('#nama')) & Node.DOCUMENT_POSITION_FOLLOWING`),4);
-console.log('popup layout: Drive and screen checkbox above identity; no password fields PASS');
+assert.equal(await evaluate(`(()=>{const selectors=['#folder-link','#nama','#nim','#record-screen','#consent','#start-button','#upload-status','#retry-upload','#session-log','footer'];return selectors.every((selector,index)=>!index||(document.querySelector(selectors[index-1]).compareDocumentPosition(document.querySelector(selector))&Node.DOCUMENT_POSITION_FOLLOWING));})()`),true);
+assert.equal(await evaluate(`Math.abs(document.querySelector('#nim').getBoundingClientRect().top-document.querySelector('#kode-ujian').getBoundingClientRect().top)<2`),true);
+assert.equal(await evaluate(`document.querySelector('#session-log h2').textContent`),'Session Log');
+console.log('popup follows Drive, identity, screen, consent, start, transfer, Session Log and license order PASS');
+assert.equal(await evaluate(`document.querySelector('#drive-indicator').dataset.connected`),'false');
+assert.equal(await evaluate(`(()=>{const rgb=getComputedStyle(document.querySelector('.connection-dot')).backgroundColor.match(/[0-9]+/g).map(Number);return rgb[0]>rgb[1];})()`),true);
+assert.equal(await evaluate(`getComputedStyle(document.querySelector('#drive-status')).visibility`),'hidden');
+const indicatorPoint=await evaluate(`(()=>{const rect=document.querySelector('#drive-indicator').getBoundingClientRect();return{x:rect.x+rect.width/2,y:rect.y+rect.height/2};})()`);
+await page.call('Input.dispatchMouseEvent',{type:'mouseMoved',...indicatorPoint});
+assert.equal(await evaluate(`getComputedStyle(document.querySelector('#drive-status')).visibility`),'visible');
+await evaluate(`document.querySelector('#drive-help-trigger').focus()`);
+assert.equal(await evaluate(`getComputedStyle(document.querySelector('#drive-help')).visibility`),'visible');
+assert.equal(await evaluate(`document.querySelector('#drive-help').textContent.includes('Shared with me')`),true);
+await evaluate(`(async()=>{const link='https://drive.google.com/drive/folders/INDICATOR-TEST';document.querySelector('#folder-link').value=link;document.querySelector('#folder-link').dispatchEvent(new Event('input'));await chrome.storage.local.set({'uts:drive':{enabled:true,folder:{id:'INDICATOR-TEST',name:'Indicator test',link}},'uts:drive-draft':link,'uts:drive-status':{state:'ready',message:'Connected: Indicator test.'}});await chrome.storage.session.set({'uts:drive-token':{access_token:'DUMMY-INDICATOR-TOKEN',scope:'https://www.googleapis.com/auth/drive.file',expires_at:Date.now()+3600000}});})()`);
+await waitFor(evaluate, `document.querySelector('#drive-indicator').dataset.connected==='true'`);
+assert.equal(await evaluate(`(()=>{const rgb=getComputedStyle(document.querySelector('.connection-dot')).backgroundColor.match(/[0-9]+/g).map(Number);return rgb[1]>rgb[0];})()`),true);
+assert.equal(await evaluate(`document.querySelector('#drive-status').textContent.includes('Indicator test')`),true);
+await evaluate(`document.querySelector('#drive-indicator').focus()`);
+const indicatorShot=await page.call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+await writeFile(`.build/popup-${extensionVersion}-drive-tooltip.png`,Buffer.from(indicatorShot.data,'base64'));
+await evaluate(`chrome.storage.session.set({'uts:drive-token':{access_token:'DUMMY-INDICATOR-TOKEN',scope:'https://www.googleapis.com/auth/drive.file',expires_at:Date.now()-1000}})`);
+await waitFor(evaluate, `document.querySelector('#drive-indicator').dataset.connected==='false' && document.querySelector('#drive-status').textContent.includes('expired')`);
+await evaluate(`chrome.storage.local.set({'uts:drive-status':{state:'error',message:'TEST folder access denied (HTTP 403).'}})`);
+await waitFor(evaluate, `document.querySelector('#drive-status').textContent.includes('403')`);
+assert.equal(await evaluate(`document.querySelector('#drive-indicator').dataset.connected`),'false');
+await evaluate(`document.querySelector('#folder-link').value='https://drive.google.com/drive/folders/DIFFERENT-TEST';document.querySelector('#folder-link').dispatchEvent(new Event('input'));`);
+assert.equal(await evaluate(`document.querySelector('#drive-status').textContent.includes('verify this folder')`),true);
+await evaluate(`(async()=>{document.querySelector('#folder-link').value='';document.querySelector('#folder-link').dispatchEvent(new Event('input'));document.activeElement.blur();await chrome.storage.local.remove(['uts:drive','uts:drive-draft','uts:drive-status']);await chrome.storage.session.remove('uts:drive-token');})()`);
+await page.call('Input.dispatchMouseEvent',{type:'mouseMoved',x:1,y:1});
+console.log('Drive red/green indicator and hover/focus tooltips handle verification, expiry, errors and changed folders PASS');
 await evaluate(`chrome.offscreen.createDocument({url:'offscreen.html',reasons:['DISPLAY_MEDIA','USER_MEDIA','BLOBS'],justification:'Synthetic test recording owner'})`);
 const hostTarget=(await(await fetch(base+'/json/list')).json()).find(t=>t.url===extensionUrl.replace('popup.html','offscreen.html'));
 assert.ok(hostTarget,'offscreen document exists');
@@ -155,6 +183,8 @@ for (const remaining of [3,2,1]) {
  }
 }
 await waitFor(evaluate, `document.querySelector('#status').textContent.includes('Logging active') && document.querySelector('#screen-status').textContent.includes('recording in the background')`);
+await waitFor(evaluate, `!document.querySelector('#recording-timer').hidden && document.querySelector('#recording-elapsed').textContent!=='00:00:00'`);
+const elapsedBeforeClose=await evaluate(`Number(document.querySelector('#recording-elapsed').getAttribute('datetime').slice(2,-1))`);
 assert.equal(await onExam(`!!document.querySelector('[data-catatan-ujianku-countdown]')`),false);
 assert.equal(await evaluate(`window.pageCountdownCloseRequested`),true);
 assert.equal(await evaluate(`!!document.querySelector('#countdown')`),false);
@@ -170,6 +200,9 @@ const reopenedTarget=(await(await fetch(base+'/json/list')).json()).find(t=>t.id
 page=await connect(reopenedTarget.webSocketDebuggerUrl);
 await evaluate(`window.close=()=>{window.pageCountdownCloseRequested=true;};`);
 await waitFor(evaluate, `document.querySelector('#status')?.textContent.includes('Logging active')`);
+await waitFor(evaluate, `!document.querySelector('#recording-timer').hidden`);
+assert.ok(await evaluate(`Number(document.querySelector('#recording-elapsed').getAttribute('datetime').slice(2,-1))`)>=elapsedBeforeClose+2);
+console.log('recording timer ticks from saved video start and survives popup reopening PASS');
 assert.equal(await evaluate(`document.querySelector('#record-screen').checked`),true);
 assert.equal(await evaluate(`document.querySelector('#language-en').getAttribute('aria-pressed')`),'true');
 assert.equal(await evaluate(`document.documentElement.lang`),'en');
@@ -180,6 +213,7 @@ await waitFor(evaluate, `document.querySelector('#finish-button').textContent===
 await evaluate(`document.querySelector('#finish-button').click()`);
 await waitFor(evaluate, `document.querySelector('#status').textContent==='Session finished'`);
 assert.equal(await inHost(`window.testTrack.readyState`),'ended');
+assert.equal(await evaluate(`document.querySelector('#recording-timer').hidden`),true);
 await new Promise(r=>setTimeout(r,2500));
 const driveResult=await evaluate(`(async()=>{const status=(await chrome.runtime.sendMessage({type:'STATUS'})).value;const session=status.sessions.find(s=>s.id===${JSON.stringify(sessionId)});return {session,row:status.videos.find(r=>r.session_id===session.id),downloads:await chrome.downloads.search({}),jobs:status.uploads};})()`);
 assert.equal(driveResult.downloads.length,0,'Drive-enabled finish must not start JSON/CSV/video downloads');
@@ -189,6 +223,7 @@ assert.equal(driveResult.session.exports.json,undefined);assert.equal(driveResul
 assert.equal(await evaluate(`document.querySelector('#screen-error').hidden`),true,'Drive errors must not become capture errors');
 assert.equal(await evaluate(`document.querySelector('#upload-status').textContent`),'0/3 files sent');
 assert.equal(await evaluate(`document.querySelector('#retry-upload').hidden`),false);
+assert.equal(await evaluate(`document.querySelector('#retry-upload').textContent`),'Retry');
 console.log('Drive-enabled finish preserves JSON/CSV/video locally and queues three assets with zero automatic downloads, even offline PASS');
 await inHost(`(async()=>{
  const {DriveClient}=await import('./lib/drive.js');let n=0;window.testDriveFolders={};window.testFolderCreates=0;window.testUploadParents=[];
@@ -214,7 +249,9 @@ assert.equal(participantFolder.creates,1);assert.equal(participantFolder.folders
 assert.equal(participantFolder.parents.length,3);assert.ok(participantFolder.parents.every(id=>id===participantFolder.folders[0].id));assert.equal(participantFolder.cache[0].state,'ready');
 assert.equal(await evaluate(`!!document.querySelector('#upload-destination')`),false);
 assert.equal(await evaluate(`document.querySelector('#upload-status').textContent`),'3/3 files sent');
-assert.equal(await evaluate(`document.querySelector('#retry-upload').hidden`),true);
+assert.equal(await evaluate(`document.querySelector('#retry-upload').hidden`),false);
+assert.equal(await evaluate(`document.querySelector('#retry-upload').disabled`),true);
+assert.equal(await evaluate(`document.querySelector('#retry-upload').textContent`),'Send');
 await evaluate(`document.querySelector('#language-id').click()`);
 await waitFor(evaluate, `document.querySelector('#upload-status').textContent==='3/3 file terkirim' && !document.querySelector('#check-drive').disabled`);
 await evaluate(`document.querySelector('#language-en').click()`);
@@ -254,6 +291,7 @@ const countdownReopened=await browser.call('Target.createTarget',{url:extensionU
 const countdownTarget=(await(await fetch(base+'/json/list')).json()).find(t=>t.id===countdownReopened.targetId);
 page=await connect(countdownTarget.webSocketDebuggerUrl);
 await waitFor(evaluate, `document.querySelector('#status').textContent.includes('Logging active')`);
+assert.equal(await evaluate(`document.querySelector('#recording-timer').hidden`),true);
 assert.equal(await evaluate(`(async()=>{return(await chrome.runtime.sendMessage({type:'STATUS'})).value.sessions.length;})()`),closingPopup.count+1);
 await evaluate(`document.querySelector('#finish-button').click()`);
 await waitFor(evaluate, `document.querySelector('#status').textContent==='Session finished'`);
