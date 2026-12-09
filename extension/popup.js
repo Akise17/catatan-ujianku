@@ -29,6 +29,8 @@ async function action(task) {
   renderLanguage();
   $("record-screen").disabled = true;
   $("start-button").disabled = true;
+  $("check-drive").disabled = true;
+  $("disconnect-google").disabled = true;
   try { await task(); } catch (error) { message(error.message, true); }
   finally { busy = false; await refresh(); }
 }
@@ -38,7 +40,11 @@ for (const id of ["nama", "nim", "kode-ujian", "consent"]) $(id).addEventListene
 
 $("drive-form").addEventListener("submit", event => {
   event.preventDefault();
-  if (busy) return;
+  if (busy || countingDown) return;
+  if ($("check-drive").dataset.action === "disconnect") {
+    action(disconnectGoogle);
+    return;
+  }
   const link = $("folder-link").value.trim();
   // Firefox memerlukan permintaan ini langsung dalam handler klik.
   const permission = link && family === "firefox" ? api.permissions.request({ data_collection: DRIVE_DATA }) : Promise.resolve(true);
@@ -51,10 +57,12 @@ $("drive-form").addEventListener("submit", event => {
   });
 });
 $("folder-link").addEventListener("input", () => { driveCheckError = null; renderDriveStatus(); });
-$("disconnect-google").addEventListener("click", () => action(async () => {
+async function disconnectGoogle() {
+  driveCheckError = null;
   const result = await send("DRIVE_DISCONNECT");
   message(t(result?.revoked ? "ui.disconnected" : "ui.revokeUnconfirmed"), !result?.revoked);
-}));
+}
+$("disconnect-google").addEventListener("click", () => action(disconnectGoogle));
 $("record-screen").addEventListener("change", () => {
   saveDraft().then(() => message(t($("record-screen").checked ? "ui.screenFlag" : "ui.screenFlagOff"))).catch(error => message(error.message, true));
 });
@@ -151,6 +159,11 @@ function renderDriveStatus() {
   $("drive-indicator").setAttribute("data-i18n-aria-label", statusLabel);
   $("drive-indicator").setAttribute("aria-label", t(statusLabel));
   $("drive-status").textContent = detail;
+  const buttonLabel = connected ? "ui.disconnectShort" : "ui.checkConnection";
+  $("check-drive").dataset.action = connected ? "disconnect" : "connect";
+  $("check-drive").dataset.i18n = buttonLabel;
+  $("check-drive").textContent = t(buttonLabel);
+  $("disconnect-google").hidden = connected || (!drive.enabled && !drive.connected);
 }
 function renderRecordingTimer() {
   const video = latest?.media.phase === "recording" && latest.videos.find(row => row.state === "recording" && row.session_id === latest.media.session_id);
@@ -194,7 +207,6 @@ async function refresh() {
     $("screen-error").textContent = translateStored(latest.media.error);
     renderDriveStatus();
     $("check-drive").disabled = busy;
-    $("disconnect-google").hidden = !latest.drive.enabled && !latest.drive.connected;
     $("disconnect-google").disabled = busy;
     renderLanguage();
     $("start-form").hidden = !!active; $("finish-panel").hidden = !active;

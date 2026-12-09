@@ -1,5 +1,14 @@
 # Hasil verifikasi
 
+## Tombol Drive berganti fungsi — build uji 1.5.7, 9 Desember 2026
+
+- Saat indikator hijau, tombol di samping URL berubah menjadi **Disconnect / Putuskan**. Klik menjalankan DRIVE_DISCONNECT yang sudah tersedia, sebelum jalur login/permintaan izin Firefox. Sesudah token lokal dilepas, indikator merah dan tombol kembali ke **Check connection / Cek koneksi**. Kontrol Drive dinonaktifkan selama aksi berjalan.
+- Tombol Putuskan Google di detail Session Log disembunyikan ketika fungsi yang sama sudah ada di tombol utama; tetap tersedia sebagai pemulihan saat status koneksi tidak siap. Pesan revocation berhasil/belum terkonfirmasi tetap digunakan. Pencabutan izin dapat membuat koneksi ulang memerlukan pemilihan folder kembali.
+- **149 tes otomatis, syntax check dan git diff --check lulus.** **21 pemeriksaan Chrome headless lulus** pada profil sementara macOS, termasuk label Disconnect/Putuskan, pergantian bahasa, penyembunyian tombol duplikat dan kembalinya Check connection saat token tidak ada/kedaluwarsa. Klik utama diverifikasi mengirim DRIVE_DISCONNECT tanpa DRIVE_CHECK/login baru.
+- Aksi disconnect pada uji UI memakai respons fixture dan pelepasan token dummy; pencabutan izin Google nyata tidak dilakukan. Kasus unit revocation tetap menguji POST dan keberlanjutan sesi lokal menggunakan fetch simulasi. Paket Chrome/Firefox serta reviewer source dibuat, **30 file executable** direproduksi identik. Lint Firefox **0 error, 1 warning Android**. UI Firefox native dan Store tidak diuji/diperbarui pada pekerjaan ini.
+
+Artefak lokal: `.build/drive-toggle-1.5.7-tests.log`, `.build/drive-toggle-1.5.7-chrome.log`, `.build/drive-toggle-1.5.7-lint.json`, `.build/popup-1.5.7-drive-tooltip.png`.
+
 ## Urutan popup, indikator Drive dan timer rekaman — build uji 1.5.6, 9 Desember 2026
 
 - Popup mengikuti urutan Drive, nama, ID/kode ujian, flag layar, persetujuan, Start, counter file, Send/Retry, Session Log dan footer MIT. Detail akses Google berada di dalam detail Session Log. Catatan Drive dipendekkan; petunjuk lengkap tersedia lewat ikon informasi pada hover/fokus keyboard.
