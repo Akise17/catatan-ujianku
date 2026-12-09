@@ -1,4 +1,5 @@
 import { t } from "./i18n.js";
+import { authorize, REQUESTED_SCOPES, PROBE_REPORT_KEY, runProbe, validateScopes } from "./drive-scope-probe.js";
 // OAuth hanya menyimpan access token sementara di storage.session.
 export const DRIVE_SETTINGS = "uts:drive";
 const TOKEN_KEY = "uts:drive-token";
@@ -61,12 +62,16 @@ export class DriveClient {
   constructor(api, config, family, { fetcher = globalThis.fetch.bind(globalThis), now = () => Date.now(), uuid = () => crypto.randomUUID() } = {}) {
     Object.assign(this, { api, config, family, fetcher, now, uuid });
   }
+  get scopeTest() { return this.config.drive?.scopeTest === true; }
+  get requestedScope() { return this.scopeTest ? REQUESTED_SCOPES.join(" ") : DRIVE_SCOPE; }
   async token() {
     const value = (await this.api.storage.session.get(TOKEN_KEY))[TOKEN_KEY];
     if (!value || value.expires_at <= this.now() + 60000) throw new Error(t("drive.reconnect"));
     // Legacy full-Drive tokens must never reach the API after downscoping.
     // Keep them locally available for the explicit Disconnect/revocation action.
-    if (value.scope !== DRIVE_SCOPE) throw new Error(t("drive.narrowReconnect"));
+    if (this.scopeTest) {
+      try { validateScopes(value.scope); } catch { throw new Error(t("drive.testScopesRequired")); }
+    } else if (value.scope !== DRIVE_SCOPE) throw new Error(t("drive.narrowReconnect"));
     return value.access_token;
   }
   async connect({ requestConsent = true, folder, pickFolder = true } = {}) {
@@ -76,6 +81,18 @@ export class DriveClient {
     if (!folder?.id || !/^[\w-]{3,200}$/.test(folder.id)) throw new Error(t("drive.folderLink"));
     if (requestConsent && this.family === "firefox" && !await this.api.permissions.request({ data_collection: DRIVE_DATA })) throw new Error(t("drive.denied"));
     const redirect = oauthRedirect(this.api, this.family, this.config);
+    if (this.scopeTest) {
+      let token;
+      try {
+        token = await authorize({ clientId, redirectUri: redirect, now: this.now, uuid: this.uuid,
+          launch: options => this.api.identity.launchWebAuthFlow(options) });
+      } catch (error) {
+        const key = { scope_mismatch: "drive.testScopesRequired", callback_mismatch: "drive.oauthMismatch", oauth_denied: "drive.noPermission", token_invalid: "drive.noToken" }[error.code];
+        throw new Error(t(key || "drive.oauthFailed", redirect));
+      }
+      await this.api.storage.session.set({ [TOKEN_KEY]: { access_token: token.accessToken, expires_at: token.expiresAt, scope: token.grantedScopes.join(" ") } });
+      return;
+    }
     const state = this.uuid();
     const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
     // Google's browser-based desktop Picker grants access to the selected item
@@ -128,6 +145,14 @@ export class DriveClient {
     try { return await this.checkFolder(folder); }
     catch (error) {
       if (error.code !== "DRIVE_FOLDER_AUTHORIZATION_REQUIRED") throw error;
+      if (this.scopeTest) {
+        const saved = (await this.api.storage.session.get(TOKEN_KEY))[TOKEN_KEY];
+        const report = await runProbe({ folder, fetcher: this.fetcher, now: this.now, uuid: this.uuid,
+          token: { accessToken: await this.token(), expiresAt: saved.expires_at, grantedScopes: saved.scope.split(/\s+/) },
+          onProgress: value => this.api.storage.local.set({ [PROBE_REPORT_KEY]: value }) });
+        if (report.conclusion !== "destination_flow_verified") throw new Error(t("drive.testUploadFailed", report.error || report.conclusion));
+        return { ...folder, name: t("drive.linkedFolder"), verified_by_upload: true, checked_at: new Date(this.now()).toISOString() };
+      }
       // Permission may have been revoked or this may be a different Google
       // account. Ask once for this folder; never silently widen the scope.
       await this.connect({ folder, requestConsent, pickFolder: true });
@@ -210,11 +235,18 @@ export class DriveClient {
     if (response.status === 404 || has("appNotAuthorizedToFile")) result.code = "DRIVE_FOLDER_AUTHORIZATION_REQUIRED";
     return result;
   }
-  async checkFolder(folder) {
+  async checkFolder(folder, { forUpload = false } = {}) {
     const url = new URL(`${API}/files/${folder.id}`);
     url.search = new URLSearchParams({ fields: "id,name,mimeType,trashed,driveId,capabilities(canAddChildren)", supportsAllDrives: "true" });
     const response = await this.request(url.href, { headers: this.resourceHeaders(folder) });
-    if (!response.ok) throw await this.apiError(response, t("drive.folderAccess"));
+    if (!response.ok) {
+      const error = await this.apiError(response, t("drive.folderAccess"));
+      // A successful dummy write/readback proves a link destination can accept
+      // writes even if drive.file hides its metadata. Actual create/upload must
+      // still succeed against this exact ID; never redirect files elsewhere.
+      if (forUpload && this.scopeTest && folder.verified_by_upload === true && error.code === "DRIVE_FOLDER_AUTHORIZATION_REQUIRED") return folder;
+      throw error;
+    }
     const file = await response.json();
     if (file.mimeType !== "application/vnd.google-apps.folder" || file.trashed) throw new Error(t("drive.notFolder"));
     if (!file.capabilities?.canAddChildren) throw new Error(t("drive.cannotAdd"));

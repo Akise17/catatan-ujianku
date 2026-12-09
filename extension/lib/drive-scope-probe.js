@@ -1,8 +1,9 @@
-// Diagnostic only. No main-extension tokens, sessions, or upload queues are used.
+// Connection diagnostic. Reports never contain tokens or exam data.
 export const FILE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 export const APPFOLDER_SCOPE = "https://www.googleapis.com/auth/drive.appfolder";
 const APPDATA_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
 export const REQUESTED_SCOPES = [FILE_SCOPE, APPFOLDER_SCOPE];
+export const PROBE_REPORT_KEY = "uts:drive-scope-probe:last-report";
 const API = "https://www.googleapis.com/drive/v3";
 const UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";
 const idPattern = /^[\w-]{3,200}$/;
@@ -75,6 +76,53 @@ export async function runProbe({ token, folder, fetcher = globalThis.fetch.bind(
   const fields = "id,name,mimeType,parents,size";
   const dummyName = `catatan-ujianku-scope-test-${report.run_id}`;
   const content = JSON.stringify({ dummy: true, purpose: "Google Drive scope test; no exam data", run_id: report.run_id }, null, 2);
+  const literal = value => `'${value.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
+  const confirm = async (created, name, parentId, kind) => {
+    if (!idPattern.test(created?.id || "")) throw failure("write_unconfirmed");
+    const item = { id: created.id, name, requested_parent_id: parentId, kind, verified: false };
+    // Keep the created ID even if later validation fails, so a retry can be
+    // inspected rather than leaving an unidentified duplicate in Drive.
+    report.created_items.push(item);
+    const response = await request(fetcher, token, `${API}/files/${created.id}?${new URLSearchParams({ fields, supportsAllDrives: "true" })}`);
+    const result = await outcome(response);
+    await record(`${kind}_metadata`, result);
+    if (!result.ok) throw failure("write_unconfirmed");
+    const file = await response.json();
+    const expectedType = kind === "folder" ? "application/vnd.google-apps.folder" : "application/json";
+    const checks = { id_matches: file.id === created.id, name_matches: file.name === name, type_matches: file.mimeType === expectedType,
+      parents_present: Array.isArray(file.parents), parent_matches: Array.isArray(file.parents) ? file.parents.includes(parentId) : null };
+    await record(`${kind}_validation`, checks);
+    if (!checks.id_matches || !checks.name_matches || !checks.type_matches || checks.parent_matches === false) throw failure("write_unconfirmed");
+    if (!checks.parents_present) {
+      // With drive.file, Google may omit a parent that is not readable by the
+      // app. Verify membership through a parent-constrained query instead.
+      let pageToken;
+      const seen = new Set();
+      let found = false;
+      do {
+        const query = new URLSearchParams({ q: `${literal(parentId)} in parents and name = ${literal(name)} and trashed = false`,
+          fields: `nextPageToken,incompleteSearch,files(${fields})`, pageSize: "100", supportsAllDrives: "true", includeItemsFromAllDrives: "true" });
+        if (pageToken) query.set("pageToken", pageToken);
+        const listing = await request(fetcher, token, `${API}/files?${query}`, { headers });
+        const listed = await outcome(listing);
+        await record(`${kind}_parent_query`, listed);
+        if (!listed.ok) throw failure("write_unconfirmed");
+        const data = await listing.json();
+        if (data.incompleteSearch) throw failure("write_unconfirmed");
+        const member = data.files?.find(value => value.id === created.id && value.name === name && value.mimeType === expectedType);
+        if (member) {
+          if (Array.isArray(member.parents) && !member.parents.includes(parentId)) throw failure("write_unconfirmed");
+          found = true; break;
+        }
+        pageToken = data.nextPageToken;
+        if (pageToken && seen.has(pageToken)) throw failure("write_unconfirmed");
+        seen.add(pageToken);
+      } while (pageToken);
+      if (!found) throw failure("write_unconfirmed");
+    }
+    item.verified = true; item.parent_id = parentId;
+    return file;
+  };
   const upload = async parentId => {
     const boundary = `probe_${uuid().replace(/[^\w]/g, "")}`;
     const metadata = { name: `${dummyName}.json`, parents: [parentId], mimeType: "application/json" };
@@ -86,8 +134,7 @@ export async function runProbe({ token, folder, fetcher = globalThis.fetch.bind(
     if (!result.ok) return false;
     let file;
     try { file = await response.json(); } catch { throw failure("write_unconfirmed"); }
-    if (!idPattern.test(file.id || "") || file.name !== metadata.name || !file.parents?.includes(parentId)) throw failure("write_unconfirmed");
-    report.created_items.push({ id: file.id, name: metadata.name, parent_id: parentId, kind: "file" });
+    await confirm(file, metadata.name, parentId, "file");
     const read = await request(fetcher, token, `${API}/files/${file.id}?alt=media&supportsAllDrives=true`);
     const readResult = await outcome(read);
     const verified = readResult.ok && await read.text() === content;
@@ -124,8 +171,7 @@ export async function runProbe({ token, folder, fetcher = globalThis.fetch.bind(
     if (created.ok) {
       let child;
       try { child = await response.json(); } catch { throw failure("write_unconfirmed"); }
-      if (!idPattern.test(child.id || "") || child.name !== name || child.mimeType !== "application/vnd.google-apps.folder" || !child.parents?.includes(folder.id)) throw failure("write_unconfirmed");
-      report.created_items.push({ id: child.id, name, parent_id: folder.id, kind: "folder" });
+      await confirm(child, name, folder.id, "folder");
       parentId = child.id;
     } else if (![403, 404].includes(response.status)) {
       report.conclusion = "create_failed"; return report;

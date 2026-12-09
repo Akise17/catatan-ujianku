@@ -1,6 +1,8 @@
 # Bahan review migrasi Google Drive
 
-**9 Desember 2026 — build uji 1.5.7.** Reviewer meminta migrasi dari full Drive ke `drive.file` dalam email 8 Desember. Source sekarang meminta hanya `https://www.googleapis.com/auth/drive.file` dan memakai login biasa sebelum menentukan kebutuhan Picker melalui Drive API. Paket belum diterbitkan ke Store, konfigurasi Cloud belum diubah oleh perubahan source, dan keberhasilan OAuth/upload Google nyata belum dikonfirmasi.
+**9 Desember 2026 — build lokal 1.5.8.** Pemilik memilih Option 2 dan balasan “Unable to use narrower scopes” telah dikirim untuk meminta pertimbangan Full Drive; keputusan masih menunggu reviewer. Ini bukan persetujuan Full Drive atau konfirmasi migrasi.
+
+Build biasa tetap meminta `drive.file`. Sambil menunggu, `npm run build:drive-scope-test` menyalakan kombinasi `drive.file` + `drive.appfolder` pada popup biasa, tanpa halaman diagnostik atau Picker. Pemilik melaporkan grant kedua scope, appDataFolder 200, metadata tujuan 404, create subfolder 200, lalu validasi lokal berhenti sebelum upload. Build 1.5.8 menambahkan pembacaan ulang dan verifikasi induk via pencarian. Upload/readback Google nyata sesudah perbaikan belum dikonfirmasi. Lihat [panduan uji popup](experiments/drive-scope-probe/README.md). Paket Store dan Google Cloud tidak diperbarui oleh perubahan source.
 
 Branding telah disetujui. Homepage dan branding berstatus complete pada pemeriksaan Console 7 Desember; privacy, fungsi, kesesuaian data, minimum scope dan persyaratan tambahan masih direview. Persetujuan branding bukan persetujuan full Drive.
 

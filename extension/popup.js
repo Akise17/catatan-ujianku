@@ -111,6 +111,13 @@ $("retry-download").addEventListener("click", () => action(async () => {
   message(t("ui.downloadRetryStarted"));
 }));
 $("retry-storage").addEventListener("click", () => action(() => send("RETRY_STORAGE")));
+$("download-drive-test").addEventListener("click", () => action(async () => {
+  const report = latest?.drive.testReport;
+  if (!report) return;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2) + "\n"], { type: "application/json" }));
+  try { await api.downloads.download({ url, filename: "catatan-ujianku-drive-connection-test.json", saveAs: true }); }
+  finally { setTimeout(() => URL.revokeObjectURL(url), 10000); }
+}));
 
 function renderTransfers() {
   if (!latest) return;
@@ -138,6 +145,11 @@ function renderTransfers() {
 function renderDriveStatus() {
   if (!latest) return;
   const drive = latest.drive;
+  const help = drive.scopeTest ? "ui.driveHelpScopeTest" : "ui.driveHelp";
+  $("drive-help").dataset.i18n = help;
+  $("drive-help").textContent = t(help);
+  $("download-drive-test").hidden = !drive.scopeTest || !drive.testReport;
+  $("download-drive-test").disabled = busy;
   const link = $("folder-link").value.trim();
   let matches = false, relevantHealth = !drive.draft;
   try {

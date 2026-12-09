@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { authorize, runProbe, REQUESTED_SCOPES, FILE_SCOPE, APPFOLDER_SCOPE } from "../experiments/drive-scope-probe/core.js";
+import { DriveClient } from "../extension/lib/drive.js";
+import { fakeChrome, fixture, identity } from "./fake-chrome.js";
+import { MemoryMedia } from "./media-fixture.js";
+import { UploadManager } from "../extension/lib/upload-manager.js";
+import { authorize, runProbe, REQUESTED_SCOPES, FILE_SCOPE, APPFOLDER_SCOPE } from "../extension/lib/drive-scope-probe.js";
 
 const folder = { id: "examiner_folder", resourceKey: "resource_key" };
 const token = { accessToken: "DUMMY-TOKEN-DO-NOT-EXPORT", expiresAt: 10000000, grantedScopes: REQUESTED_SCOPES };
@@ -75,21 +79,23 @@ test("appdata access succeeding does not claim access to the examiner's destinat
 });
 
 function successFlow(metadata, folderStatus = 200) {
-  let content;
+  let content, fileInfo, folderInfo;
   return async (url, init) => {
     if (url.includes("spaces=appDataFolder")) return json({ kind: "drive#fileList" });
     if (url.includes(`/files/${folder.id}?`)) return metadata();
     if (init.method === "POST" && !url.includes("uploadType")) {
       if (folderStatus !== 200) return json({}, folderStatus);
-      const value = JSON.parse(init.body); return json({ ...value, id: "created_folder" });
+      const value = JSON.parse(init.body); folderInfo = { ...value, id: "created_folder" }; return json(folderInfo);
     }
     if (url.includes("uploadType=multipart")) {
       const parts = init.body.split(/\r\n--probe_[^\r]+/);
       const info = JSON.parse(parts[0].split("\r\n\r\n")[1]);
       content = parts[1].split("\r\n\r\n")[1];
-      return json({ ...info, id: "created_file" });
+      fileInfo = { ...info, id: "created_file" }; return json(fileInfo);
     }
     if (url.includes("/files/created_file?alt=media")) return new Response(content);
+    if (url.includes("/files/created_file?")) return json(fileInfo);
+    if (url.includes("/files/created_folder?")) return json(folderInfo);
     throw new Error("Unexpected request");
   };
 }
@@ -137,4 +143,126 @@ test("wrong returned parent after write is inconclusive, never a successful subm
   });
   assert.equal(result.error, "write_unconfirmed");
   assert.equal(result.conclusion, "unknown_check_destination_before_retry");
+  assert.equal(result.created_items[0].id, "created_folder");
+  assert.equal(result.created_items[0].verified, false);
+});
+
+function hiddenParentFlow() {
+  let folderInfo, fileInfo, content;
+  return async (url, init) => {
+    const parsed = new URL(url);
+    if (parsed.searchParams.has("spaces")) return json({ kind: "drive#fileList" });
+    if (parsed.pathname.endsWith(`/files/${folder.id}`)) return json({}, 404);
+    if (parsed.searchParams.has("q")) {
+      const q = parsed.searchParams.get("q");
+      const item = q.includes("created_folder") ? fileInfo : folderInfo;
+      return json({ files: item ? [item] : [] });
+    }
+    if (parsed.pathname.endsWith("/files/created_folder")) return json(folderInfo);
+    if (parsed.pathname.endsWith("/files/created_file")) return parsed.searchParams.get("alt") === "media" ? new Response(content) : json(fileInfo);
+    if (parsed.searchParams.get("uploadType") === "multipart") {
+      const parts = init.body.split(/\r\n--probe_[^\r]+/);
+      const info = JSON.parse(parts[0].split("\r\n\r\n")[1]);
+      content = parts[1].split("\r\n\r\n")[1];
+      fileInfo = { id: "created_file", name: info.name, mimeType: info.mimeType };
+      return json(fileInfo);
+    }
+    if (init.method === "POST") {
+      const info = JSON.parse(init.body);
+      folderInfo = { id: "created_folder", name: info.name, mimeType: info.mimeType };
+      return json(folderInfo);
+    }
+    throw Error("Unexpected test request");
+  };
+}
+
+test("missing parents is verified by reading created items and querying the exact destination", async () => {
+  const result = await invoke(hiddenParentFlow());
+  assert.equal(result.conclusion, "destination_flow_verified");
+  assert.ok(result.steps.some(step => step.step === "folder_parent_query" && step.ok));
+  assert.ok(result.steps.some(step => step.step === "file_parent_query" && step.ok));
+  assert.equal(result.created_items.length, 2);
+  assert.ok(result.created_items.every(item => item.verified));
+});
+
+test("empty parent query does not confirm a created folder with hidden parents", async () => {
+  const success = hiddenParentFlow();
+  const result = await invoke((url, init) => new URL(url).searchParams.has("q") ? json({ files: [] }) : success(url, init));
+  assert.equal(result.error, "write_unconfirmed");
+  assert.equal(result.created_items[0].id, "created_folder");
+  assert.equal(result.created_items[0].verified, false);
+  assert.equal(result.steps.some(step => step.step === "destination_upload"), false);
+});
+
+for (const family of ["chrome", "firefox"]) test(`${family}: popup connection uses the scope pair, no Picker, and verifies the shared folder by upload`, async () => {
+  const api = fakeChrome({ language: "en" });
+  const fixture = auth(); api.identity = { getRedirectURL: () => "https://test.chromiumapp.org/", launchWebAuthFlow: fixture.launch };
+  const config = { drive: { scopeTest: true, [family]: { clientId: "123-dummy.apps.googleusercontent.com" } } };
+  const drive = new DriveClient(api, config, family, { fetcher: hiddenParentFlow() });
+  const checked = await drive.connectFolder(folder, { requestConsent: false });
+  assert.equal(checked.id, folder.id);
+  assert.equal(checked.verified_by_upload, true);
+  assert.equal(fixture.request().searchParams.get("scope"), REQUESTED_SCOPES.join(" "));
+  assert.equal(fixture.request().searchParams.has("trigger_onepick"), false);
+  const report = (await api.storage.local.get("uts:drive-scope-probe:last-report"))["uts:drive-scope-probe:last-report"];
+  assert.equal(report.conclusion, "destination_flow_verified");
+  assert.doesNotMatch(JSON.stringify(report), /DUMMY-TOKEN/);
+  assert.equal((await drive.checkFolder(checked, { forUpload: true })).id, folder.id);
+  await assert.rejects(drive.checkFolder({ ...checked, verified_by_upload: false }, { forUpload: true }));
+  await assert.rejects(drive.checkFolder(checked));
+});
+
+test("background uploader cannot bypass an expired/revoked token using old write proof", async () => {
+  const api = fakeChrome();
+  await api.storage.session.set({ "uts:drive-token": { access_token: "DUMMY", scope: REQUESTED_SCOPES.join(" "), expires_at: Date.now() + 3600000 } });
+  const drive = new DriveClient(api, { drive: { scopeTest: true } }, "chrome", { fetcher: async () => json({}, 401) });
+  await assert.rejects(drive.checkFolder({ ...folder, verified_by_upload: true }, { forUpload: true }), { code: "DRIVE_AUTH_EXPIRED" });
+  await assert.rejects(drive.token());
+});
+
+test("exam JSON/CSV/video can use a write-verified parent with unreadable metadata, without duplicate retry", async () => {
+  const { recorder } = await fixture();
+  const sessionId = await recorder.start(identity, true); await recorder.finish();
+  const api = fakeChrome();
+  await api.storage.session.set({ "uts:drive-token": { access_token: "DUMMY", scope: REQUESTED_SCOPES.join(" "), expires_at: Date.now() + 3600000 } });
+  const remote = new Map(), contents = new Map(), parentIds = new Map();
+  let sequence = 0, writes = 0;
+  const fetcher = async (raw, init) => {
+    const url = new URL(raw), q = url.searchParams.get("q");
+    if (url.pathname.endsWith("/files/generateIds")) return json({ ids: [`remote_${++sequence}`] });
+    if (q) {
+      const parent = q.match(/^'([^']+)' in parents/)?.[1], name = q.match(/name = '([^']+)'/)?.[1];
+      return json({ files: [...remote.values()].filter(item => parentIds.get(item.id) === parent && item.name === name) });
+    }
+    if (url.pathname.includes("/resumable/")) {
+      const id = url.pathname.split("/").at(-1); writes++;
+      contents.set(id, await init.body.text());
+      return json({ id });
+    }
+    if (init.method === "POST") {
+      const body = JSON.parse(init.body);
+      assert.ok([folder.id, "remote_1"].includes(body.parents[0]));
+      parentIds.set(body.id, body.parents[0]); writes++;
+      remote.set(body.id, { id: body.id, name: body.name, mimeType: body.mimeType,
+        capabilities: { canAddChildren: body.mimeType === "application/vnd.google-apps.folder" }, size: init.headers["X-Upload-Content-Length"] });
+      return url.searchParams.get("uploadType") === "resumable"
+        ? new Response(null, { status: 200, headers: { Location: `https://www.googleapis.com/upload/drive/v3/resumable/${body.id}` } }) : json({ id: body.id });
+    }
+    const id = url.pathname.split("/").at(-1);
+    return remote.has(id) ? json(remote.get(id)) : json({}, 404);
+  };
+  const drive = new DriveClient(api, { drive: { scopeTest: true } }, "chrome", { fetcher });
+  const store = new MemoryMedia();
+  await store.put({ id: "video1", session_id: sessionId, state: "complete", name: "dummy.webm", bytes: 5 });
+  store.chunks.set("video1", [new Blob(["VIDEO"])]);
+  const manager = new UploadManager(store, drive, { session: id => recorder.session(id) });
+  const destination = { ...folder, verified_by_upload: true };
+  assert.equal(await manager.send(sessionId, destination), 3);
+  assert.equal((await store.all("uploads")).every(job => job.status === "complete" && job.root_folder.id === folder.id && job.folder.id === "remote_1"), true);
+  const jsonAsset = [...remote.values()].find(item => item.name.endsWith(".json"));
+  assert.equal(JSON.parse(contents.get(jsonAsset.id)).session_id, sessionId);
+  assert.ok([...contents.values()].includes("VIDEO"));
+  const previousWrites = writes;
+  assert.equal(await manager.send(sessionId, destination), 3);
+  assert.equal(writes, previousWrites);
 });

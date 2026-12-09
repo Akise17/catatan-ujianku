@@ -16,17 +16,17 @@ const directory = path.join(root, "dist/chrome");
 if (!JSON.parse(await readFile(path.join(directory, "scope-probe-build.json"), "utf8")).experiment) throw Error("Run npm run build:drive-scope-test first.");
 const profile = await mkdtemp(path.join(work, "scope-probe-browser-"));
 const processChrome = spawn(executable, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--enable-automation", "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
-let browser, page;
+let browser, page, worker;
 const connect = async url => {
-  const socket = new WebSocket(url), pending = new Map(); let sequence = 0;
+  const socket = new WebSocket(url), pending = new Map(), handlers = new Map(); let sequence = 0;
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
   socket.onmessage = event => {
     const value = JSON.parse(event.data), job = pending.get(value.id);
-    if (!job) return;
+    if (!job) { handlers.get(value.method)?.(value.params); return; }
     pending.delete(value.id); clearTimeout(job.timer);
     if (value.error) job.reject(Error(value.error.message)); else job.resolve(value.result);
   };
-  return { close: () => socket.close(), call: (method, params = {}) => new Promise((resolve, reject) => {
+  return { on: (method, handler) => handlers.set(method, handler), close: () => socket.close(), call: (method, params = {}) => new Promise((resolve, reject) => {
     const id = ++sequence, timer = setTimeout(() => { pending.delete(id); reject(Error(`Timed out: ${method}`)); }, 15000);
     pending.set(id, { resolve, reject, timer }); socket.send(JSON.stringify({ id, method, params }));
   }) };
@@ -40,71 +40,102 @@ try {
   });
   browser = await connect(debug);
   const loaded = await browser.call("Extensions.loadUnpacked", { path: directory });
-  const target = await browser.call("Target.createTarget", { url: `chrome-extension://${loaded.id}/scope-probe.html` });
   const base = `http://127.0.0.1:${new URL(debug).port}`;
-  const tab = (await (await fetch(`${base}/json/list`)).json()).find(item => item.id === target.targetId);
-  page = await connect(tab.webSocketDebuggerUrl);
-  const evaluate = async expression => {
-    const result = await page.call("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true, userGesture: true });
+  const target = await browser.call("Target.createTarget", { url: `chrome-extension://${loaded.id}/popup.html` });
+  const tabs = async () => (await (await fetch(`${base}/json/list`)).json());
+  page = await connect((await tabs()).find(item => item.id === target.targetId).webSocketDebuggerUrl);
+  const evaluateOn = async (connection, expression) => {
+    const result = await connection.call("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true, userGesture: true });
     if (result.exceptionDetails) throw Error(result.exceptionDetails.exception?.description || "Page evaluation failed");
     return result.result.value;
   };
+  const evaluate = expression => evaluateOn(page, expression);
   const waitFor = async expression => {
-    for (let i = 0; i < 100; i++) { if (await evaluate(expression)) return; await new Promise(resolve => setTimeout(resolve, 50)); }
+    for (let i = 0; i < 150; i++) { if (await evaluate(expression)) return; await new Promise(resolve => setTimeout(resolve, 50)); }
     throw Error(`Page condition not met: ${expression}`);
   };
-  await waitFor("document.querySelector('#status')?.textContent.includes('Ready.')");
-  assert.equal((await evaluate("chrome.runtime.getManifest().action.default_popup")), "scope-probe-launch.html");
-  assert.equal(JSON.parse(await readFile(path.join(root, "extension/manifest.json"), "utf8")).action.default_popup, "popup.html");
-  await evaluate("document.querySelector('#id').click()");
-  assert.match(await evaluate("document.querySelector('#run').textContent"), /Login dan uji/);
-  await evaluate("document.querySelector('#en').click()");
-  await evaluate(`(async()=>{
-    globalThis.probeRequests=[];
-    await chrome.storage.local.set({'test-existing-queue':[{id:'keep',offset:42}]});
+  await waitFor("document.querySelector('#status')?.textContent === 'Not started'");
+  assert.equal(await evaluate("chrome.runtime.getManifest().action.default_popup"), "popup.html");
+  assert.equal(await evaluate("!!document.querySelector('#nama,#nim,#kode-ujian,#record-screen,#start-button')"), true);
+  assert.equal(await evaluate("!!document.querySelector('#probe-form,#run,#report')"), false);
+  assert.equal(existsSync(path.join(directory, "scope-probe.html")), false);
+  assert.equal(existsSync(path.join(directory, "scope-probe-launch.html")), false);
+  const beforeTabs = (await tabs()).filter(item => item.type === "page").length;
+  const serviceTarget = (await tabs()).find(item => item.type === "service_worker" && item.url.startsWith(`chrome-extension://${loaded.id}/`));
+  if (!serviceTarget) throw Error("Extension worker not available");
+  worker = await connect(serviceTarget.webSocketDebuggerUrl);
+  const requests = [], items = new Map();
+  let success = false;
+  worker.on("Fetch.requestPaused", async ({requestId, request}) => {
+    const url = new URL(request.url);
+    requests.push({url:request.url,method:request.method});
+    let code = 404, value = {error:{errors:[{reason:"notFound"}],message:"SECRET-ERROR DUMMY-BROWSER-TOKEN"}};
+    if(url.searchParams.has("spaces")){code=200;value={kind:"drive#fileList"};}
+    else if(success && url.searchParams.has("q")) {
+      const query=url.searchParams.get("q"), parent=query.match(/^'([^']+)' in parents/)?.[1], name=query.match(/name = '([^']+)'/)?.[1];
+      code=200;value={files:[...items.values()].filter(item=>item.parent===parent&&item.name===name).map(({parent,content,...rest})=>rest)};
+    } else if(success && request.method==="POST") {
+      let metadata, content;
+      if(url.searchParams.get("uploadType")==="multipart"){
+        const boundary=request.headers["Content-Type"]?.split("boundary=")[1] || request.headers["content-type"]?.split("boundary=")[1];
+        const parts=request.postData.split(`\r\n--${boundary}`);
+        metadata=JSON.parse(parts[0].split("\r\n\r\n")[1]);content=parts[1].split("\r\n\r\n")[1];
+      } else metadata=JSON.parse(request.postData);
+      const item={id:content===undefined?"created_folder":"created_file",name:metadata.name,mimeType:metadata.mimeType,parent:metadata.parents[0],content};
+      items.set(item.id,item);code=200;value={id:item.id,name:item.name,mimeType:item.mimeType};
+    } else if(success && items.has(url.pathname.split("/").at(-1))){
+      const item=items.get(url.pathname.split("/").at(-1));code=200;
+      value=url.searchParams.get("alt")==="media"?item.content:{id:item.id,name:item.name,mimeType:item.mimeType};
+    }
+    await worker.call("Fetch.fulfillRequest", {requestId,responseCode:code,responseHeaders:[{name:"Content-Type",value:"application/json"}],body:Buffer.from(typeof value==="string"?value:JSON.stringify(value)).toString("base64")});
+  });
+  await worker.call("Fetch.enable",{patterns:[{urlPattern:"https://www.googleapis.com/*",requestStage:"Request"}]});
+  await evaluateOn(worker, `(async()=>{
+    globalThis.probeAuth=[];
     chrome.identity.launchWebAuthFlow=async({url})=>{
-      const request=new URL(url);globalThis.probeAuthParams=Object.fromEntries(request.searchParams);
+      const request=new URL(url);globalThis.probeAuth.push(Object.fromEntries(request.searchParams));
       const callback=new URL(request.searchParams.get('redirect_uri'));
-      callback.hash=new URLSearchParams({state:request.searchParams.get('state'),access_token:'DUMMY-BROWSER-TOKEN',expires_in:'3600',token_type:'Bearer',scope:request.searchParams.get('scope')}).toString();
-      return callback.href;
+      callback.hash=new URLSearchParams({state:request.searchParams.get('state'),access_token:'DUMMY-BROWSER-TOKEN',expires_in:'3600',token_type:'Bearer',scope:request.searchParams.get('scope')}).toString();return callback.href;
     };
-    globalThis.fetch=async(url,options)=>{
-      globalThis.probeRequests.push({url,method:options.method||'GET'});
-      if(url.includes('spaces=appDataFolder'))return new Response(JSON.stringify({kind:'drive#fileList'}));
-      return new Response(JSON.stringify({error:{errors:[{reason:'notFound'}],message:'SECRET-ERROR DUMMY-BROWSER-TOKEN'}}),{status:404});
-    };
-    document.querySelector('#folder').value='https://drive.google.com/drive/folders/examiner_dummy';
-    document.querySelector('#consent').checked=true;
-    document.querySelector('#run').click();
   })()`);
-  await waitFor("document.querySelector('#status').textContent.startsWith('Finished.')");
-  const result = await evaluate("JSON.parse(document.querySelector('#report').textContent)");
-  assert.equal(result.conclusion, "destination_not_verified");
-  assert.equal(result.steps.length, 4);
-  assert.equal(await evaluate("globalThis.probeAuthParams.scope"), "https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.appfolder");
-  assert.equal(await evaluate("'trigger_onepick' in globalThis.probeAuthParams"), false);
-  assert.equal(await evaluate("document.querySelector('#download').disabled"), false);
+  await evaluate(`(async()=>{
+    await chrome.storage.local.set({'test-existing-queue':[{id:'keep',offset:42}]});
+    document.querySelector('#folder-link').value='https://drive.google.com/drive/folders/examiner_dummy';
+    document.querySelector('#folder-link').dispatchEvent(new Event('input'));
+    document.querySelector('#check-drive').click();
+  })()`);
+  await waitFor("!document.querySelector('#check-drive').disabled && !document.querySelector('#download-drive-test').hidden");
   const local = await evaluate("chrome.storage.local.get(null)");
+  const report = local["uts:drive-scope-probe:last-report"];
+  assert.equal(report.conclusion, "destination_not_verified");
   assert.deepEqual(local["test-existing-queue"], [{ id: "keep", offset: 42 }]);
-  assert.deepEqual(local["uts:drive-scope-probe:last-report"], result);
   assert.doesNotMatch(JSON.stringify(local), /DUMMY-BROWSER-TOKEN|SECRET-ERROR/);
-  await page.call("Emulation.setDeviceMetricsOverride", { width: 1180, height: 1050, deviceScaleFactor: 1, mobile: false });
+  assert.equal(await evaluate("document.querySelector('#drive-indicator').dataset.connected"), "false");
+  const authRequests = await evaluateOn(worker, "globalThis.probeAuth");
+  assert.equal(authRequests.length, 1);
+  assert.equal(authRequests[0].scope, "https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.appfolder");
+  assert.equal("trigger_onepick" in authRequests[0], false);
+  assert.equal((await tabs()).filter(item => item.type === "page").length, beforeTabs, "must not open a separate diagnostic tab");
+  success = true;
+  await evaluate("document.querySelector('#check-drive').click()");
+  await waitFor("document.querySelector('#drive-indicator').dataset.connected==='true' && !document.querySelector('#check-drive').disabled");
+  assert.equal(await evaluate("document.querySelector('#check-drive').textContent"), "Disconnect");
+  const successful = await evaluate("chrome.storage.local.get(['uts:drive','uts:drive-scope-probe:last-report'])");
+  assert.equal(successful['uts:drive'].folder.verified_by_upload, true);
+  assert.equal(successful['uts:drive-scope-probe:last-report'].conclusion, "destination_flow_verified");
+  assert.equal(successful['uts:drive-scope-probe:last-report'].created_items.every(item=>item.verified), true);
+  await evaluate("document.querySelector('#language-id').click()");
+  await waitFor("document.querySelector('#check-drive').textContent==='Putuskan' && !document.querySelector('#language-en').disabled");
+  assert.match(await evaluate("document.querySelector('#drive-help').textContent"), /tanpa pemilih folder/);
+  await evaluate("document.querySelector('#language-en').click()");
+  await waitFor("document.querySelector('#check-drive').textContent==='Disconnect' && !document.querySelector('#language-en').disabled");
+  await page.call("Emulation.setDeviceMetricsOverride", { width: 390, height: 860, deviceScaleFactor: 2, mobile: false });
   const shot = await page.call("Page.captureScreenshot", { format: "png" });
-  await writeFile(path.join(work, "drive-scope-probe-browser.png"), Buffer.from(shot.data, "base64"));
-  await evaluate(`(()=>{
-    globalThis.probeRequests=[];
-    chrome.identity.launchWebAuthFlow=async({url})=>{
-      const request=new URL(url), callback=new URL(request.searchParams.get('redirect_uri'));
-      callback.hash=new URLSearchParams({state:request.searchParams.get('state'),access_token:'DUMMY-BROAD-TOKEN',expires_in:'3600',token_type:'Bearer',scope:'https://www.googleapis.com/auth/drive'}).toString();return callback.href;
-    };
-    document.querySelector('#run').click();
-  })()`);
-  await waitFor("document.querySelector('#status').textContent.includes('broader or incomplete token')");
-  assert.equal(await evaluate("globalThis.probeRequests.length"), 0);
-  console.log("PASS: isolated Chrome diagnostic UI, EN/ID, exact scope pair/no Picker, separate API outcomes, redacted persistent report, existing queue preservation, broad-token rejection.");
+  await writeFile(path.join(work, "drive-scope-popup-browser.png"), Buffer.from(shot.data, "base64"));
+  console.log("PASS: normal extension popup, no diagnostic page/tab, background scope-pair connection/no Picker, EN/ID, API report download button, verified hidden-parent writes and green Disconnect state, separate failure outcomes, report redaction, existing queue preservation.");
   console.log("OAuth and Google API were MOCKED. No real Google consent/upload was attempted.");
 } finally {
-  page?.close(); browser?.close(); processChrome.kill();
+  page?.close(); worker?.close(); browser?.close(); processChrome.kill();
   await new Promise(resolve => { if (processChrome.exitCode !== null) resolve(); else { processChrome.once("exit", resolve); setTimeout(resolve, 3000).unref(); } });
   await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }

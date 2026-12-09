@@ -1,41 +1,37 @@
-# Uji `drive.file` + `drive.appfolder`
+# Uji izin Drive langsung dari popup
 
-Diagnostik terpisah untuk menguji saran [Google minimum scopes](https://support.google.com/cloud/answer/13807380). Ini bukan perubahan izin pada source utama atau rilis Store. Jangan unggah build ini ke Store dan jangan jalankan saat ujian aktif.
+Build lokal 1.5.8 mencoba `drive.file` + `drive.appfolder` melalui **popup Catatan Ujianku yang biasa**. Tidak ada halaman diagnostik atau tombol Open test. Klik Cek koneksi tetap berjalan di background sehingga menutup popup tidak membatalkan login.
 
-## Menyiapkan
+## Mencoba
 
-1. Gunakan folder Drive dummy yang menerima upload dari akun penguji. Untuk membuktikan akses pertama kali, gunakan akun/folder yang **belum pernah dipilih untuk aplikasi**. Grant folder lama dapat membuat hasil berhasil tanpa membuktikan bahwa Picker tidak diperlukan pada akun baru.
-2. Disarankan memakai OAuth Web client dari project uji terpisah dengan Drive API aktif. Isi Client ID publik melalui `GOOGLE_SCOPE_TEST_CLIENT_ID` saat build; tanpa override, build memakai Client ID di `.env` yang sekarang. Build tidak membuat project atau mengubah Data Access Google Cloud. Tidak ada client secret yang diperlukan.
-3. Jalankan `npm run build:drive-scope-test`. Build diagnostik ditempatkan di `dist/chrome` agar extension unpacked yang sudah memakai path itu mempertahankan ID/callback. Source utama dan ZIP rilis tidak berubah. Folder unpacked yang dipindah akan mempunyai callback lain yang harus didaftarkan pada Web client terkait.
-4. Di `chrome://extensions`, **Reload** instalasi unpacked dari `dist/chrome`. Klik ikon **Catatan Ujianku (Drive scope test)**, lalu **Open test / Buka pengujian**. Login dibuka dari tab pengujian supaya popup yang tertutup tidak memutus proses.
-5. Tempel URL folder dummy, centang izin membuat data dummy, lalu **Sign in and test**. Pilih akun penguji dan tinjau izin Google. Permintaan hanya `drive.file` dan `drive.appfolder`, tanpa parameter Picker. Respons dengan alias resmi `drive.appdata` diterima; token Full Drive, scope tambahan, callback/state tidak cocok ditolak.
+1. Gunakan folder dummy yang boleh diunggahi akun penguji. Untuk menguji akses pertama kali, gunakan akun/folder yang belum pernah dipilih untuk aplikasi.
+2. Jalankan `npm run build:drive-scope-test`. Jika tersedia project Google khusus pengujian, isi Client ID publik melalui `GOOGLE_SCOPE_TEST_CLIENT_ID` saat build. Tanpa override, build memakai konfigurasi `.env` yang sekarang. Script tidak mengubah Google Cloud.
+3. Setelah tidak ada ujian aktif, Reload instalasi unpacked dari `dist/chrome` di `chrome://extensions`.
+4. Klik ikon extension. Versi popup **1.5.8**; masukkan URL folder dummy lalu **Check connection / Cek koneksi**. Pilih akun dan tinjau izin Google. Tidak ada pemilih folder pada build uji ini.
+5. Bila metadata folder tidak terbaca, pemeriksaan mencoba membuat subfolder/file JSON dummy lalu membacanya kembali. File uji tetap ada untuk diperiksa dan dihapus manual. Catatan tooltip di dekat URL menjelaskan perilaku ini sebelum tombol ditekan.
+6. Indikator hijau dan tombol **Disconnect / Putuskan** muncul hanya setelah verifikasi berhasil. Jika gagal, arahkan pointer ke indikator merah. **Unduh hasil uji koneksi** tersedia di Session Log, tetap di popup yang sama.
 
-## Yang diuji
+Nama, ID, kode ujian, rekaman opsional, countdown, penyimpanan lokal, dan tombol selesai/kirim tetap memakai alur extension biasa. Gunakan data dummy sampai upload Google nyata berhasil diverifikasi. Tidak ada rilis Store atau perubahan scope produksi otomatis dari script build ini.
 
-- Akses `appDataFolder` dengan list bertipe `kind` saja: tidak membaca nama/isi file, tidak menulis ke folder tersembunyi.
-- GET metadata dan `canAddChildren` folder dari link.
-- Pembuatan satu subfolder dummy pada **ID tujuan persis**. GET 404 tidak langsung dianggap bukti bahwa create juga gagal.
-- Upload satu JSON dummy dan pembacaan kembali konten untuk verifikasi. Jika create subfolder ditolak 403/404, upload langsung ke ID tujuan juga dicoba untuk membedakan dua kemampuan tersebut.
-- Tidak menggunakan Picker, menaikkan scope ke Full Drive, mengunggah ke root sebagai pengganti, mengirim catatan/video asli, atau mencabut grant akun. Tidak mengubah sesi/antrean extension utama.
+## Yang diperiksa
 
-Token hanya berada di memori tab pengujian. Laporan tanpa token disimpan pada key `uts:drive-scope-probe:last-report`, ditampilkan di tab dan dapat diunduh. Menutup tab menghapus token dari memori. Respons error mentah/provider URL tidak diekspor. File dummy tetap ada untuk diperiksa dan dihapus manual; jika koneksi putus saat menulis, periksa tujuan sebelum mencoba lagi karena hasil penulisan bisa tidak pasti.
+- Login hanya meminta `drive.file` dan `drive.appfolder`; alias respons `drive.appdata` diterima. Token dengan scope lebih luas atau tidak lengkap ditolak. Token sementara ada di `chrome.storage.session`, tidak masuk laporan atau ekspor.
+- Link folder tujuan diperiksa melalui metadata. **404 metadata bukan bukti otomatis bahwa folder tidak bisa menerima file.**
+- Pada metadata yang tidak tersedia, aplikasi menguji pembuatan subfolder dan upload/readback JSON dummy pada ID tujuan persis. `appDataFolder` hanya diperiksa aksesnya; tidak ditulisi dan tidak dijadikan tujuan pengganti.
+- Jika respons file/folder baru tidak menyertakan `parents`, aplikasi membaca ulang metadata lalu melakukan pencarian berdasarkan **ID induk dan nama unik**, dengan ID hasil yang harus cocok. Parent yang bertentangan, hasil kosong, atau hasil tidak lengkap tetap gagal.
+- ID item yang sudah dibuat disimpan di laporan walaupun verifikasi berikutnya gagal, agar dapat diperiksa sebelum retry. Tidak ada penghapusan file diam-diam atau fallback upload ke root.
+- Tujuan yang sudah terbukti menerima upload boleh dipakai pengirim background saat metadata induknya tetap tidak terbaca. Pembuatan subfolder peserta dan upload aktual tetap harus berhasil pada ID yang sama; token kedaluwarsa/revoked dan respons error tetap menghentikan pengiriman.
 
-## Membaca hasil
+Laporan terakhir tanpa token berada pada `uts:drive-scope-probe:last-report`. Unduhan laporan dilakukan dari popup; tidak diperlukan halaman tambahan.
 
-- `destination_flow_verified`: create subfolder, upload dan baca ulang dummy berhasil pada akun/folder itu. Tetap cek apakah folder sudah pernah diotorisasi sebelum menyimpulkan akses pertama kali berhasil.
-- `direct_upload_only`: file bisa diunggah langsung, tetapi alur subfolder belum berhasil.
-- `destination_not_verified`: ada bukti HTTP kegagalan tujuan; lihat hasil metadata/create/upload satu per satu.
-- `appdata_access: 200` **bukan** bukti folder dosen dapat diakses.
-- `unknown_check_destination_before_retry`: hasil penulisan belum pasti; bukan sukses atau bukti penolakan Google.
+## Hasil yang sudah diketahui
 
-`drive.appfolder` adalah alias akses konfigurasi internal aplikasi; folder tersebut tersembunyi dan tidak bisa dibagikan seperti folder dosen. Eksperimen ini menguji perilaku sebenarnya tanpa menganggap tambahan scope otomatis menyelesaikan masalah.
+Pemilik melaporkan hasil API nyata 9 Desember 2026: grant `drive.file` + `drive.appdata`, akses appDataFolder 200, metadata tujuan 404, dan create subfolder 200. Build lama berhenti dengan `write_unconfirmed` sebelum mencoba upload file. Laporan itu tidak menyertakan metadata respons create, sehingga alasan validasi yang gagal belum diketahui pasti. Itu **belum** bukti upload atau readback berhasil.
+
+Build 1.5.8 menambahkan pembacaan ulang dan verifikasi induk melalui pencarian, serta menyimpan rincian validasi sebagai boolean. Pengujian otomatis memakai OAuth/API simulasi; hasil dan batas verifikasi lengkap di [TESTING.md](../../TESTING.md). Windows/Linux, Firefox native, dan upload Google nyata sesudah perbaikan ini belum diverifikasi.
 
 ## Kembali ke build biasa
 
-Jalankan `npm run build:chrome`, lalu Reload manual instalasi yang sama. Default popup kembali normal. Sesi/log/antrean tidak dihapus. Build biasa tidak menyertakan halaman diagnostik ini. Build tidak otomatis me-reload browser, mengubah Console, mengirim email reviewer, atau merilis paket.
+`npm run build:chrome`, lalu Reload instalasi unpacked yang sama. Build biasa tetap memakai default `drive.file`; flag kombinasi scope hanya dinyalakan oleh build uji. Log, video dan antrean tidak dihapus. ZIP rilis tidak ditimpa oleh build uji.
 
-## Status pengujian
-
-9 Desember 2026: 163 unit test project lulus, termasuk 14 pengujian diagnostik ini. Uji UI pada Chrome headless dengan profil sementara juga lulus: EN/ID, permintaan kedua scope tanpa Picker, pemisahan hasil API, laporan tanpa token, antrean lama tetap ada, dan token Full Drive ditolak. OAuth/API pada uji tersebut **disimulasikan**. Windows/Linux dan OAuth/upload Google nyata belum diverifikasi.
-
-Hasil tersebut bukan bukti perilaku API Google nyata. Hasil OAuth/upload nyata baru dicatat setelah akun penguji memberi persetujuan dan menjalankan diagnostik ini.
+Referensi: [Google minimum scopes](https://support.google.com/cloud/answer/13807380), [scope Drive](https://developers.google.com/workspace/drive/api/guides/api-specific-auth).

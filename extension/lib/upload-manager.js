@@ -34,7 +34,7 @@ export class UploadManager {
     }
     await this.store.put({ id: sessionId, folder, status: "pending" }, "tasks");
     try {
-      const parent = await this.drive.checkFolder(folder);
+      const parent = await this.drive.checkFolder(folder, { forUpload: true });
       // Sesi lama yang sudah mulai terkirim ke root diteruskan ke tujuan lama
       // agar file/URL resumable yang sudah ada tidak diduplikasi atau dipindah.
       const legacy = [...prepared.values()].some(job => !job.root_folder && (job.file_id || job.upload_url || job.status === "complete"));

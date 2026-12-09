@@ -4,7 +4,8 @@ import { HEARTBEAT, Recorder } from "./lib/recorder.js";
 import { windowTypesFor } from "./lib/privacy.js";
 import { getPlatform } from "./lib/platform.js";
 import { AI_NOTICE_VERSION, aiRequestFilter } from "./lib/ai-services.js";
-import { DriveClient, DRIVE_SCOPE, DRIVE_SETTINGS, DRIVE_DATA, parseFolderLink } from "./lib/drive.js";
+import { DriveClient, DRIVE_SETTINGS, DRIVE_DATA, parseFolderLink } from "./lib/drive.js";
+import { PROBE_REPORT_KEY } from "./lib/drive-scope-probe.js";
 import { MediaService } from "./lib/media-service.js";
 import { MediaStore } from "./lib/media-store.js";
 import { startExam } from "./lib/start-exam.js";
@@ -80,11 +81,12 @@ async function driveCheck(message) {
   }
   if (message.consent !== true) throw new Error(t("drive.consent"));
   const folder = parseFolderLink(message.link);
+  if (drive.scopeTest) await api.storage.local.remove(PROBE_REPORT_KEY);
   await api.storage.local.set({ "uts:drive-draft": folder.link, [DRIVE_HEALTH]: { state: "checking", message: t("drive.checking") } });
   try {
     if (platform.family === "firefox" && !await api.permissions.contains({ data_collection: DRIVE_DATA })) throw new Error(t("drive.firefoxConsent"));
     const checked = await drive.connectFolder(folder, { requestConsent: false });
-    await api.storage.local.set({ [DRIVE_SETTINGS]: { enabled: true, folder: checked, scope: DRIVE_SCOPE, consent_at: new Date().toISOString() }, [DRIVE_HEALTH]: { state: "ready", message: t("drive.connected", checked.name) } });
+    await api.storage.local.set({ [DRIVE_SETTINGS]: { enabled: true, folder: checked, scope: drive.requestedScope, consent_at: new Date().toISOString() }, [DRIVE_HEALTH]: { state: "ready", message: t(checked.verified_by_upload ? "drive.connectedByUpload" : "drive.connected", checked.name) } });
     await mediaCall("pump", { retry: true });
   } catch (error) {
     await api.storage.local.set({ [DRIVE_HEALTH]: { state: "error", message: error.message } });
@@ -93,14 +95,15 @@ async function driveCheck(message) {
 }
 async function fullStatus() {
   const status = await recorder.status();
-  const settings = await api.storage.local.get([DRIVE_SETTINGS, DRIVE_HEALTH, "uts:drive-draft"]);
+  const settings = await api.storage.local.get([DRIVE_SETTINGS, DRIVE_HEALTH, "uts:drive-draft", PROBE_REPORT_KEY]);
   let connected = false;
   try { await drive.token(); connected = true; } catch {}
   const media = await mediaCall("state", {}, false).catch(error => ({ phase: "idle", error: error.message }));
   const videos = await mediaStore.all().catch(() => []);
   const jobs = await mediaStore.all("uploads").catch(() => []);
   return { ...status, media, videos, video_budget_bytes: config.videoBudgetBytes,
-    drive: { ...(settings[DRIVE_SETTINGS] || { enabled: false }), connected, health: settings[DRIVE_HEALTH], draft: settings["uts:drive-draft"] || "" },
+    drive: { ...(settings[DRIVE_SETTINGS] || { enabled: false }), connected, health: settings[DRIVE_HEALTH], draft: settings["uts:drive-draft"] || "",
+      scopeTest: drive.scopeTest, testReport: drive.scopeTest ? settings[PROBE_REPORT_KEY] : undefined },
     uploads: jobs.map(row => ({ id: row.id, session_id: row.session_id, folder_id: (row.root_folder || row.folder).id,
       destination_folder_id: row.root_folder && row.folder.id !== row.root_folder.id ? row.folder.id : null,
       destination_folder_name: row.root_folder && row.folder.id !== row.root_folder.id ? row.folder.name : null,

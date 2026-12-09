@@ -57,7 +57,7 @@ Semua pengaturan ada di popup yang terbuka saat kamu menekan ikon extension.
 
 Sesi baru tidak menimpa sesi sebelumnya, meskipun identitas dan kode ujiannya sama. Bagian **Session Log / Log Sesi** berada di bawah status pengiriman. Saat video berjalan, timer **HH:MM:SS** menunjukkan waktu rekaman yang sedang aktif dan tetap berlanjut setelah popup dibuka kembali.
 
-Build uji **1.5.7** memakai izin terbatas `drive.file`: akses ke item yang dipilih untuk aplikasi dan file yang dibuatnya. Versi sebelum 1.5.0 masih meminta Drive penuh; izin lama perlu dicabut saat menguji migrasi. Orang yang memiliki akses folder tujuan dapat melihat file yang dikirim. Saat terhubung, tombol di samping URL menjadi **Disconnect / Putuskan**. Tekan untuk memutus akses Google, atau gunakan tautan **Kelola akses Google**. Log dan file yang sudah tersimpan tetap ada. Ikuti [uji migrasi Drive](DRIVE-RECORDING.md#uji-migrasi-drivefile) sebelum memakai build baru untuk ujian sungguhan.
+Build biasa **1.5.8** memakai izin terbatas `drive.file`: akses ke item yang dipilih untuk aplikasi dan file yang dibuatnya. Versi sebelum 1.5.0 masih meminta Drive penuh; izin lama perlu dicabut saat menguji migrasi. Orang yang memiliki akses folder tujuan dapat melihat file yang dikirim. Saat terhubung, tombol di samping URL menjadi **Disconnect / Putuskan**. Tekan untuk memutus akses Google, atau gunakan tautan **Kelola akses Google**. Log dan file yang sudah tersimpan tetap ada. Ikuti [uji migrasi Drive](DRIVE-RECORDING.md#uji-migrasi-drivefile) sebelum memakai build baru untuk ujian sungguhan. Tersedia juga [build eksperimen koneksi dari popup](experiments/drive-scope-probe/README.md) untuk pengujian dengan data dummy.
 
 ## Selesai dan simpan hasilnya
 

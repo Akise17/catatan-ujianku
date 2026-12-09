@@ -1,5 +1,20 @@
 # Hasil verifikasi
 
+## Popup biasa tanpa halaman diagnostik — build uji 1.5.8, 9 Desember 2026
+
+- Halaman/launcher diagnostik dihapus. `npm run build:drive-scope-test` sekarang mempertahankan `popup.html`: URL folder → Cek koneksi → login Google → indikator dan Disconnect. Nama, ID/kode ujian, rekaman, countdown, pengiriman dan Session Log tetap berada di popup biasa. Unduhan hasil diagnostik berada di detail Session Log, hanya pada build uji.
+- **169 unit test, syntax dan diff check lulus.** **21 pemeriksaan regresi Chrome headless lulus** pada profil sementara macOS. Uji Chrome khusus koneksi popup juga lulus: tidak membuka tab diagnostik, meminta pasangan scope tanpa Picker melalui background, EN/ID, laporan tanpa token, antrean lama tetap ada, serta indikator hijau/Disconnect setelah upload/readback terverifikasi dengan respons simulasi.
+- Paket Firefox 1.5.8 berhasil dibuat; lint **0 error, 1 warning dukungan Android**. Tidak ada publikasi ke Store, perubahan Cloud, atau Reload instalasi Chrome utama otomatis. Firefox native dan Windows/Linux belum diuji ulang.
+
+## Validasi subfolder dan hasil API — build uji 1.5.8
+
+- Pemilik memberikan laporan API nyata: grant `drive.file` + alias `drive.appdata`, appDataFolder 200, metadata tujuan 404, create subfolder 200, lalu `write_unconfirmed` sebelum upload. Ini hasil yang dilaporkan pemilik, bukan pengujian Google langsung oleh agent. Respons metadata create tidak ada di laporan; alasan persis validasi yang gagal belum dapat dipastikan.
+- Kode kini menyimpan ID yang sudah dibuat, membaca ulang metadata dan memeriksa induk melalui query ID induk/nama jika `parents` tidak disertakan. Parent bertentangan, ID/nama/jenis salah, hasil kosong atau pencarian tidak lengkap tetap ditolak. Diagnostik menyimpan rincian pemeriksaan sebagai boolean.
+- Tujuan dengan bukti upload/readback boleh dipakai pengirim background meskipun metadata induknya tetap 404. Pengujian integrasi simulasi membuktikan JSON/CSV/video masuk ke subfolder peserta, retry tidak menulis file lagi, token revoked tetap menghentikan akses, dan tidak ada fallback tujuan root lain.
+- **Upload/readback Google nyata sesudah perbaikan 1.5.8 belum dikonfirmasi.** Keberhasilan HTTP create sebelumnya tidak diklaim sebagai keberhasilan pengiriman seluruh sesi.
+
+Artefak lokal: `.build/drive-popup-1.5.8-tests.log`, `.build/drive-popup-1.5.8-chrome-default.log`, `.build/drive-scope-popup-browser.log`, `.build/drive-scope-popup-browser.png`, `.build/drive-popup-1.5.8-firefox-lint.json`.
+
 ## Tombol Drive berganti fungsi — build uji 1.5.7, 9 Desember 2026
 
 - Saat indikator hijau, tombol di samping URL berubah menjadi **Disconnect / Putuskan**. Klik menjalankan DRIVE_DISCONNECT yang sudah tersedia, sebelum jalur login/permintaan izin Firefox. Sesudah token lokal dilepas, indikator merah dan tombol kembali ke **Check connection / Cek koneksi**. Kontrol Drive dinonaktifkan selama aksi berjalan.
