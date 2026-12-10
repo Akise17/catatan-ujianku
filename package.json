@@ -1,6 +1,6 @@
 {
   "name": "uts-local-activity-log",
-  "version": "1.5.9",
+  "version": "1.6.0",
   "type": "module",
   "scripts": {
     "build:drive-scope-test": "node scripts/build-drive-scope-test.mjs",
@@ -14,7 +14,9 @@
     "test:browser": "node scripts/test-browser.mjs",
     "test:firefox": "node scripts/test-firefox-native.mjs",
     "assets:store": "node scripts/create-store-assets.mjs",
-    "build:chrome": "node scripts/build-chrome-zip.mjs"
+    "build:chrome": "node scripts/build-chrome-zip.mjs",
+    "build:release": "node scripts/build-release.mjs",
+    "test:drive:browser": "node scripts/test-drive-scope-browser.mjs"
   },
   "engines": {
     "node": ">=20"

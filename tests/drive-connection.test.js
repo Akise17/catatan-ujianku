@@ -26,19 +26,19 @@ function fixture(family = "chrome", reply = value => value) {
 }
 
 for (const family of ["chrome", "firefox"]) {
-  test(`${family}: link folder opens Google's OAuth Picker using only drive.file`, async () => {
+  test(`${family}: link folder uses the production permission pair without Picker`, async () => {
     const { api, drive, request } = fixture(family);
     await drive.connect({ folder, requestConsent: false });
     const url = request();
     assert.equal(url.origin + url.pathname, "https://accounts.google.com/o/oauth2/v2/auth");
-    assert.equal(url.searchParams.get("scope"), "https://www.googleapis.com/auth/drive.file");
+    assert.equal(url.searchParams.get("scope"), DRIVE_SCOPE);
     assert.equal(url.searchParams.get("include_granted_scopes"), "false");
-    assert.equal(url.searchParams.get("trigger_onepick"), "true");
+    assert.equal(url.searchParams.has("trigger_onepick"), false);
     assert.ok(url.searchParams.get("prompt").split(" ").includes("consent"));
     assert.equal(url.searchParams.has("file_ids"), false, "must select the folder itself, not open its empty contents");
-    assert.equal(url.searchParams.get("allow_folder_selection"), "true");
-    assert.equal(url.searchParams.get("allow_multiple"), "false");
-    assert.equal(url.searchParams.get("mimetypes"), "application/vnd.google-apps.folder");
+    assert.equal(url.searchParams.has("allow_folder_selection"), false);
+    assert.equal(url.searchParams.has("allow_multiple"), false);
+    assert.equal(url.searchParams.has("mimetypes"), false);
     assert.equal(url.searchParams.get("redirect_uri"), oauthRedirect(api, family, settings));
     assert.equal(url.searchParams.get("response_type"), "token");
     assert.equal(await drive.token(), "DUMMY-TOKEN");
@@ -48,21 +48,9 @@ for (const family of ["chrome", "firefox"]) {
   });
 }
 
-test("Picker query metadata and implicit-token fragment can be returned together", async () => {
-  const { drive } = fixture("chrome", url => {
-    const hash = new URLSearchParams(url.hash.slice(1));
-    url.searchParams.set("picked_file_ids", hash.get("picked_file_ids"));
-    hash.delete("picked_file_ids"); url.hash = hash.toString();
-    return url;
-  });
-  await drive.connect({ folder });
-  assert.equal(await drive.token(), "DUMMY-TOKEN");
-});
-
 for (const [name, change] of [
-  ["selection missing", hash => hash.delete("picked_file_ids")],
-  ["different folder", hash => hash.set("picked_file_ids", "another_folder")],
-  ["multiple items", hash => hash.set("picked_file_ids", `${folder.id},another_folder`)],
+  ["app permission missing", hash => hash.set("scope", "https://www.googleapis.com/auth/drive.file")],
+  ["scope missing", hash => hash.delete("scope")],
   ["full Drive returned", hash => hash.set("scope", "https://www.googleapis.com/auth/drive")],
   ["old broad permission combined", hash => hash.set("scope", `${DRIVE_SCOPE} https://www.googleapis.com/auth/drive`)],
   ["OAuth state mismatch", hash => hash.set("state", "wrong")],
@@ -82,7 +70,7 @@ for (const [name, change] of [
   });
 }
 
-for (const name of ["state", "scope", "picked_file_ids", "access_token"]) {
+for (const name of ["state", "scope", "token_type", "access_token", "expires_in"]) {
   test(`duplicate ${name} in query and fragment is rejected`, async () => {
     const { api, drive } = fixture("chrome", url => {
       url.searchParams.set(name, new URLSearchParams(url.hash.slice(1)).get(name)); return url;
@@ -106,7 +94,7 @@ test("legacy or broad cached token cannot issue API requests, but explicit revoc
     await api.storage.session.set({ [tokenKey]: { access_token: "OLD-BROAD-TOKEN", expires_at: Date.now() + 3600000, scope } });
     const calls = [];
     drive.fetcher = async (url, options) => { calls.push({ url, options }); return new Response(null, { status: 200 }); };
-    await assert.rejects(drive.checkFolder(folder), /limited Drive permission/);
+    await assert.rejects(drive.checkFolder(folder), /limited Drive permissions/);
     assert.equal(calls.length, 0);
     assert.deepEqual(await drive.revokeAccess(), { revoked: true });
     assert.equal(calls.length, 1);
@@ -115,7 +103,7 @@ test("legacy or broad cached token cannot issue API requests, but explicit revoc
   }
 });
 
-test("Picker cancellation or unsupported provider preserves the previous queued files without fallback to full Drive", async () => {
+test("OAuth cancellation or unsupported provider preserves the previous queued files without fallback to full Drive", async () => {
   const { api, drive } = fixture();
   let calls = 0;
   api.identity.launchWebAuthFlow = async () => { calls++; throw Error("PRIVATE-SENTINEL"); };
@@ -155,47 +143,13 @@ test("expired token for a previously confirmed folder requests only a new narrow
   assert.equal(request().searchParams.has("file_ids"), false);
 });
 
-test("sign-in comes before folder authorization; a previously ungranted folder then requires Picker", async () => {
-  const { api, drive, request } = fixture();
-  await api.storage.local.set({ [DRIVE_SETTINGS]: { enabled: true, folder } });
-  let reads = 0;
-  const modes = [], launch = api.identity.launchWebAuthFlow;
-  api.identity.launchWebAuthFlow = options => {
-    const params = new URL(options.url).searchParams;
-    modes.push(params.get("trigger_onepick") === "true");
-    assert.equal(params.get("scope"), DRIVE_SCOPE);
-    if (modes.length === 1) {
-      assert.equal(params.get("prompt"), "select_account");
-      assert.equal(params.get("response_type"), "token");
-      for (const name of ["file_ids", "mimetypes", "allow_folder_selection", "allow_multiple"]) assert.equal(params.has(name), false);
-    }
-    return launch(options);
-  };
-  drive.fetcher = async () => ++reads === 1 ? new Response("{}", { status: 404 }) : folderResponse();
-  assert.equal((await drive.connectFolder(folder)).id, folder.id);
-  assert.deepEqual(modes, [false, true]);
-  assert.equal(request().searchParams.get("trigger_onepick"), "true");
-  assert.equal(request().searchParams.has("file_ids"), false);
-});
-
 test("normal sign-in can reuse a Google-authorized shared folder even without a local destination marker", async () => {
   const { drive, request } = fixture();
   drive.fetcher = async () => folderResponse();
   assert.equal((await drive.connectFolder(folder)).id, folder.id);
-  assert.equal(request().searchParams.get("prompt"), "select_account");
+  assert.equal(request().searchParams.get("prompt"), "consent select_account");
   assert.equal(request().searchParams.has("trigger_onepick"), false);
   assert.equal(request().searchParams.get("scope"), DRIVE_SCOPE);
-});
-
-test("a revoked or unavailable folder prompts once for selection before rechecking API access", async () => {
-  const { api, drive } = fixture();
-  await api.storage.session.set({ [tokenKey]: { access_token: "CURRENT-NARROW", scope: DRIVE_SCOPE, expires_at: Date.now() + 3600000 } });
-  let reads = 0, pickerCalls = 0;
-  const launch = api.identity.launchWebAuthFlow;
-  api.identity.launchWebAuthFlow = options => { pickerCalls++; return launch(options); };
-  drive.fetcher = async () => ++reads === 1 ? new Response("{}", { status: 404 }) : folderResponse();
-  assert.equal((await drive.connectFolder(folder)).id, folder.id);
-  assert.equal(pickerCalls, 1); assert.equal(reads, 2);
 });
 
 for (const kind of ["offline", "disabled API", "viewer", "still unavailable"]) {
@@ -214,8 +168,8 @@ for (const kind of ["offline", "disabled API", "viewer", "still unavailable"]) {
       return new Response("{}", { status: 404 });
     };
     await assert.rejects(drive.connectFolder(folder));
-    assert.equal(pickerCalls, kind === "still unavailable" ? 1 : 0);
-    assert.deepEqual(await api.storage.local.get(null), before);
+    assert.equal(pickerCalls, 0);
+    assert.deepEqual((await api.storage.local.get(null)).queue, before.queue);
   });
 }
 

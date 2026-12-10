@@ -40,7 +40,7 @@ Catatan Ujianku sudah tersedia di **Mozilla Add-ons**.
 2. Klik **Tambahkan ke Firefox / Add to Firefox**, lalu konfirmasi pemasangan.
 3. Pin **Catatan Ujianku** ke toolbar, lalu buka popup untuk mulai.
 
-Pemasangan dari Add-ons tetap tersedia setelah Firefox ditutup. Rilis publik yang diperiksa pada 4 Desember 2026 adalah **1.4.4**, dengan label **Experimental**. Build uji pengembangan **1.5.7** disiapkan terpisah dan belum diterbitkan ke Store. Untuk pemasangan sementara dan pengembangan, lihat [panduan Firefox](FIREFOX.md).
+Pemasangan dari Add-ons tetap tersedia setelah Firefox ditutup. Source produksi **1.6.0** disiapkan untuk pembaruan di kedua Store; versi yang terpasang mengikuti rilis yang sudah diterbitkan. Untuk pemasangan sementara dan pengembangan, lihat [panduan Firefox](FIREFOX.md).
 
 Untuk paket CRX, lihat [cara memasang CRX](DEVELOPMENT.md#paket-crx). Hasil pengujian per browser/OS dapat dilihat di [catatan pengujian](TESTING.md).
 
@@ -49,7 +49,7 @@ Untuk paket CRX, lihat [cara memasang CRX](DEVELOPMENT.md#paket-crx). Hasil peng
 Semua pengaturan ada di popup yang terbuka saat kamu menekan ikon extension.
 
 1. **Buka Catatan Ujianku.** Bahasa awalnya English; tekan **id** di samping versi untuk bahasa Indonesia.
-2. **Pilih Google Drive jika diperlukan.** Masukkan link folder, lalu tekan **Cek koneksi** dan login dengan akun Google sendiri. Pada build uji 1.5.7, pemilih folder hanya muncul jika Google masih memerlukan izin untuk folder itu. Salin link sebelum Cek koneksi; jika diminta memilih, tempel link di pencarian Google atau buka **Dibagikan kepada saya**, pilih foldernya, lalu **Sisipkan**. Folder boleh milik dosen, asalkan akunmu punya izin upload. Koneksi yang masih valid dipakai ulang. Untuk menyimpan lokal saja, biarkan kosong. Titik hijau menunjukkan folder terhubung; titik merah berarti belum siap. Arahkan kursor atau fokuskan titik untuk melihat detail. Petunjuk lengkap tersedia pada ikon informasi di bawah URL.
+2. **Pilih Google Drive jika diperlukan.** Masukkan link folder, tekan **Cek koneksi**, lalu login Google. Tidak perlu memilih folder lagi. Akunmu harus punya izin upload, termasuk jika folder milik dosen. Jika diperlukan, extension menguji upload dummy kecil lalu memindahkannya beserta subfolder ujinya ke Sampah sebelum ujian bisa dimulai. Titik hijau berarti siap; arahkan kursor ke titik merah untuk melihat kendala. Untuk menyimpan lokal saja, biarkan URL kosong.
 3. **Isi nama lengkap, ID, dan kode ujian.**
 4. **Pilih rekaman layar jika diperlukan**, lalu baca dan centang persetujuan pencatatan. Mencentang rekaman belum meminta izin atau memulai video.
 5. Buka tab ujianmu, lalu tekan **Mulai ujian** di popup. Jika rekaman dipilih, browser akan meminta izin layar sekarang. Pilih **Entire Screen / Seluruh layar**; pilihan tab, jendela aplikasi, atau pembatalan izin membuat ujian belum dimulai. Popup menutup dan hitung mundur **3, 2, 1** tampil besar di tengah halaman ujian. Pencatatan dan video baru dimulai setelahnya. Halaman internal browser dan halaman yang melarang overlay meminta kamu membuka tab web biasa terlebih dahulu.
@@ -57,7 +57,7 @@ Semua pengaturan ada di popup yang terbuka saat kamu menekan ikon extension.
 
 Sesi baru tidak menimpa sesi sebelumnya, meskipun identitas dan kode ujiannya sama. Bagian **Session Log / Log Sesi** berada di bawah status pengiriman. Saat video berjalan, timer **HH:MM:SS** menunjukkan waktu rekaman yang sedang aktif dan tetap berlanjut setelah popup dibuka kembali.
 
-Build biasa **1.5.9** memakai izin terbatas `drive.file`: akses ke item yang dipilih untuk aplikasi dan file yang dibuatnya. Versi sebelum 1.5.0 masih meminta Drive penuh; izin lama perlu dicabut saat menguji migrasi. Orang yang memiliki akses folder tujuan dapat melihat file yang dikirim. Saat terhubung, tombol di samping URL menjadi **Disconnect / Putuskan**. Tekan untuk memutus akses Google, atau gunakan tautan **Kelola akses Google**. Log dan file yang sudah tersimpan tetap ada. Ikuti [uji migrasi Drive](DRIVE-RECORDING.md#uji-migrasi-drivefile) sebelum memakai build baru untuk ujian sungguhan. Tersedia juga [build eksperimen koneksi dari popup](experiments/drive-scope-probe/README.md) dengan pembersihan file uji otomatis sebelum ujian dimulai.
+Versi **1.6.0** memakai izin terbatas `drive.file` + `drive.appfolder` (Google dapat menampilkan alias `drive.appdata`), tanpa meminta akses seluruh Drive. Orang yang memiliki akses folder tujuan dapat melihat file yang dikirim. Saat terhubung, tombol di samping URL menjadi **Disconnect / Putuskan** untuk memutus akses Google. Log dan antrean lokal tetap tersimpan. Jika pembersihan dummy gagal, tekan Cek koneksi lagi; ujian dengan Drive menunggu sampai pemeriksaan selesai. [Rincian koneksi dan migrasi](DRIVE-RECORDING.md#uji-migrasi-drivefile).
 
 ## Selesai dan simpan hasilnya
 
@@ -98,6 +98,7 @@ Baca [Kebijakan Privasi](https://catatan-ujianku.jagaiot.com/id/privacy.html) da
 
 Ingin mengatur Google Drive, membuat paket, atau ikut mengembangkan project? Mulai dari panduan berikut:
 
+- [Paket untuk diterbitkan](RELEASING.md) — build produksi dan file yang diunggah ke setiap Store.
 - [Setup dan pengembangan](DEVELOPMENT.md) — konfigurasi, build, pengujian, dan struktur source.
 - [Google Drive dan rekaman layar](DRIVE-RECORDING.md) — koneksi Google, folder peserta, dan penanganan error.
 - [Firefox](FIREFOX.md) — paket dan pemasangan Firefox.

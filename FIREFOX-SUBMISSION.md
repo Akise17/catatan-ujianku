@@ -9,10 +9,10 @@ Riwayat: versi 1.4.4 diajukan bersama source reviewer pada 1 Desember 2026. Untu
 ## Paket siap unggah
 
 ```sh
-npm run build:firefox
+npm run build:release
 ```
 
-Paket uji terbaru yang disiapkan: **1.5.7**, `dist/catatan-ujianku-firefox-1.5.7-unsigned.xpi`. Paket ini belum diajukan sebagai versi baru pada AMO. Builder membaca `.env` untuk konfigurasi OAuth publik. File `.env`, client secret dan kunci privat tidak masuk paket. XPI ini belum ditandatangani Mozilla.
+Paket produksi yang disiapkan: **1.6.0**, `dist/catatan-ujianku-firefox-1.6.0-unsigned.xpi`. Paket ini belum diajukan sebagai versi baru pada AMO. Builder membaca `.env` untuk konfigurasi OAuth publik. File `.env`, client secret dan kunci privat tidak masuk paket. XPI ini belum ditandatangani Mozilla.
 
 Untuk arsip source reviewer:
 
@@ -20,7 +20,7 @@ Untuk arsip source reviewer:
 npm run build:firefox:source
 ```
 
-Hasilnya `dist/catatan-ujianku-firefox-1.5.7-reviewer-source.zip`. Di dalamnya ada source asli, `BUILD-FOR-REVIEW.md`, skrip `reviewer-build.mjs`, dan identifier/redirect OAuth publik yang sudah ada di XPI. Builder memverifikasi **30 file extension identik byte per byte** setelah source dibangun ulang. Tidak menyertakan `.env`, token, profil browser, log atau rekaman ujian. Pada formulir source AMO pilih **Yes**, karena build memproses konfigurasi dan manifest, lalu unggah arsip ini.
+Hasilnya `dist/catatan-ujianku-firefox-1.6.0-reviewer-source.zip`. Di dalamnya ada source asli, `BUILD-FOR-REVIEW.md`, skrip `reviewer-build.mjs`, dan identifier/redirect OAuth publik yang sudah ada di XPI. Builder memverifikasi **seluruh file extension identik byte per byte** setelah source dibangun ulang. Tidak menyertakan `.env`, token, profil browser, log atau rekaman ujian. Pada formulir source AMO pilih **Yes**, karena build memproses konfigurasi dan manifest, lalu unggah arsip ini.
 
 Buka [halaman versi add-on yang sudah ada](https://addons.mozilla.org/en-US/developers/addon/catatan-ujianku/versions), pilih pengajuan versi baru, lalu unggah XPI dan source reviewer. Pilih **Firefox desktop**, tanpa Android. Target Windows, macOS dan Linux memakai paket sama, Firefox 140+.
 
@@ -45,41 +45,20 @@ Deskripsi menjelaskan persetujuan sebelum mulai; tab aktif berbeda dari request 
 
 Isi Privacy Policy dengan kebijakan pada website. Required data collection adalah `none`; empat jenis data opsional diminta ketika memilih Drive. Jangan menyatakan bahwa extension tidak memproses data sama sekali.
 
-## Riwayat Notes to Reviewer 1.4.4 (English)
-
-Catatan berikut merupakan materi pengajuan awal. Untuk paket 1.5.7 setelah uji Google nyata, sesuaikan catatan dengan perubahan dan [hasil pengujian terbaru](TESTING.md).
+## Notes to Reviewer 1.6.0 (English)
 
 ```text
-Initial experimental Firefox desktop release 1.4.4. Local logging/export needs no Catatan Ujianku account, backend or payment.
+Desktop update 1.6.0. All settings remain in the toolbar popup; no remote code, backend, login to our own service or companion application.
 
-Local test: leave Drive blank and video unchecked. Enter dummy name, ID and exam code, accept the notice, Start exam. Switch tabs/URLs; wait about 30 seconds for heartbeat; finish. JSON/CSV download locally; logs remain stored. Logging stops after finish. All settings are in the toolbar popup; EN/ID links beside version.
+For local testing, leave Drive blank and screen recording unchecked. Enter dummy identity, accept the notice, open a regular web page and Start exam. The 3-2-1 overlay precedes logging. Switch tabs/URLs, wait for heartbeat, then finish; JSON/CSV download. Closing the popup does not stop logging.
 
-Optional recording: checkbox sets a flag; Start exam requests a screen. Only a verified entire monitor is accepted. Window/tab/cancel must not create a recording session. No webcam/audio. Stop sharing stops video, not activity logging. Current Firefox native recording/picker/OS permissions are not yet acceptance-tested.
+Optional Google Drive now uses drive.file + drive.appfolder (Google may return drive.appdata as the alias). Users paste a writable folder URL and authenticate; no folder picker or full-Drive fallback. If root metadata is unavailable, the connection check creates a unique dummy subfolder/file, verifies their parent and JSON readback, then moves only these verified artifacts to Trash before enabling Start. Pending cleanup survives popup closure and retries. appDataFolder access is checked without reading names/content or writing exam data there. Actual exam exports upload only after finish, into Full Name - ID. Access tokens are session-only; local files/queues persist.
 
-Optional Drive: Check connection requests optional data-transmission permissions and Google OAuth; verifies a writable folder; uploads completed JSON/CSV/WebM into Full Name - ID. Drive mode suppresses automatic downloads; local files persist for retry. Google access depends on the OAuth project's testing/production permissions; no Google test credentials supplied. Firefox OAuth/upload is not verified end to end. Local mode requires no Google login.
+Firefox optional data-transmission permissions are requested only for Drive. Monitor recording is separately opt-in; Start requests permission, window/tab/cancel is rejected, no mic/camera. Screen content is not censored. Stop sharing stops video while activity logging continues.
 
-Permissions: tabs reads active URL/title; storage persists logs/settings; unlimitedStorage supports local video; alarms heartbeat/retry; downloads exports; notifications reports failures; identity optional Google OAuth; webRequest AI catalog metadata. HTTP/HTTPS host permissions cover both initiator and destination for cross-origin/background requests. Listeners filter the AI catalog; recording requires an agreed active session. No network bodies, headers, cookies, keystrokes or clipboard. Screen video can contain anything visible and is disclosed separately.
+See TESTING.md for actual validation and remaining native/Google service limitations. Mocked Chrome tests do not establish Firefox real OAuth/upload/OS capture success. This package has not been submitted or signed by the build process.
 
-Readable JavaScript: no bundling/transpilation/obfuscation/remote code/eval/runtime dependencies. XPI contains executable source. Build copies extension/ with manifests/firefox.json and injects only public OAuth config.js values (also included in XPI). Source: https://github.com/Akise17/catatan-ujianku. Build: Node.js 20+; npm run build:firefox. No companion program.
-
-Validation: 0 errors, 1 Android-only warning; desktop only. 110 automated tests passed. Native Firefox 161 headless/macOS arm64 temporary profile: 9 checks passed for start, sanitized URL, URL/tab changes, real heartbeat, Firefox status, finish, actual JSON/CSV downloads, no events after finish. Screen selection, Firefox Drive OAuth, cross-app focus/restart, Windows/Linux native remain unverified.
+The reviewer source includes BUILD-FOR-REVIEW.md and reviewer-build.mjs. With Node.js 20+, run node reviewer-build.mjs; no dependencies, network or secrets required. The build verifies all output files byte for byte against the submitted package.
 ```
 
-## Mengulang pemeriksaan
-
-```sh
-npm test
-npm run check
-npm run build:firefox
-npx --yes web-ext@10 lint --source-dir dist/firefox
-```
-
-`web-ext` 10 membutuhkan Node.js 22+ dan hanya dipakai pengembang. Untuk smoke test native, pasang tool dari npm di direktori alat pengembang, lalu arahkan `WEB_EXT_CLI` ke file `node_modules/web-ext/bin/web-ext.js`:
-
-```sh
-WEB_EXT_CLI=/absolute/path/to/node_modules/web-ext/bin/web-ext.js npm run test:firefox
-```
-
-Atur `FIREFOX_BIN` jika lokasi browser berbeda. Pada Windows gunakan pengaturan environment variable sesuai shell. Skrip memakai profil sementara, server localhost, identitas dummy dan ekspor ke `.build/`; tidak memakai profil utama, meminta layar, atau menghubungkan Google. Tunggu sampai 70 detik. Hasil: `.build/firefox-native-result.json`. Test ini memeriksa runtime latar/unduhan, bukan interaksi manual toolbar atau picker layar.
-
-Jangan gunakan screenshot Chrome sebagai bukti Firefox. Ikon yang sama boleh dipakai. Sesudah Submit Version, periksa status review pada AMO; lolos validasi upload bukan persetujuan publikasi.
+Lihat [RELEASING.md](RELEASING.md) untuk file unggahan dan [TESTING.md](TESTING.md) untuk hasil terbaru. Perbarui deklarasi data serta catatan reviewer berdasarkan perilaku paket, bukan berdasarkan contoh versi lama.

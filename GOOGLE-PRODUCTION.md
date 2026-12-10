@@ -1,6 +1,6 @@
 # Website dan kesiapan Google OAuth Production
 
-**Pembaruan 9 Desember 2026:** Branding sudah approved. Console 7 Desember menunjukkan pengajuan data access diterima dan direview; homepage dan branding complete, lima bagian lain masih in progress. Reviewer mengirim permintaan **drive.file** pada 8 Desember. Build uji **1.5.7** sudah menggunakan drive.file dan Google Picker bawaan OAuth. Ini perubahan source/paket lokal; Cloud Console, pengajuan Google dan paket Store belum diperbarui oleh perubahan source. Uji nyata harus dilakukan sebelum balasan “Confirming narrower scopes”. Lihat [panduan uji](DRIVE-RECORDING.md#uji-migrasi-drivefile) dan [bahan reviewer](GOOGLE-REVIEW.md).
+**Pembaruan paket 10 Desember 2026:** produksi **1.6.0** memakai `drive.file` + `drive.appfolder` tanpa Picker, dengan dummy diverifikasi dan dibersihkan sebelum ujian. Branding sebelumnya approved; pengajuan scope belum dikonfirmasi approved. Appeal Full Drive dikirim 9 Desember, tetapi belum ada balasan baru yang diperiksa pada pekerjaan ini. Build tidak mengubah Google Cloud/Store atau mengirim konfirmasi reviewer. Lihat [status dan bukti reviewer](GOOGLE-REVIEW.md).
 
 Website resmi Catatan Ujianku sekarang **https://catatan-ujianku.jagaiot.com/**. Source statis ada di `docs/`, dengan bahasa EN sebagai default dan ID di `docs/id/`. Hosting tetap menggunakan GitHub Pages; tidak memerlukan server atau backend.
 
@@ -65,7 +65,7 @@ Referensi: [persyaratan brand](https://developers.google.com/identity/protocols/
 
 ## Isi website dan privasi
 
-- Homepage menjelaskan log tab/fokus/request AI, rekaman opsional, Drive opsional, izin terbatas pada build uji 1.5.7 dan izin penuh pada versi lama, serta menautkan instalasi Chrome, panduan Firefox, Privacy, Terms, Support dan Deletion.
+- Homepage menjelaskan log tab/fokus/request AI, rekaman opsional, Drive opsional, izin terbatas pada 1.6.0, pembersihan dummy dan izin penuh pada versi lama, serta menautkan instalasi Chrome, panduan Firefox, Privacy, Terms, Support dan Deletion.
 - Privacy menjelaskan data yang diakses, penggunaan/penyimpanan/pembagian data Google, token sementara, penerima folder Drive, retensi, Limited Use dan pilihan penghapusan.
 - Batas browser/profile dan request background dijelaskan. Stop sharing menghentikan video; akhir ujian menghentikan pencatatan aktivitas.
 - Kontak EN/ID memakai email publik yang ditentukan pemilik. GitHub Issues hanya untuk laporan non-sensitif.
@@ -73,27 +73,14 @@ Referensi: [persyaratan brand](https://developers.google.com/identity/protocols/
 
 Kelengkapan halaman dan tersedianya extension di Store tidak menjamin persetujuan Google OAuth. Pemilik tetap meninjau kesesuaian praktik, privasi institusi/peserta dan deklarasi di Console.
 
-## Migrasi scope dan review Production
+## Scope dan review Production
 
-Versi sebelum 1.5.0 meminta restricted scope `https://www.googleapis.com/auth/drive`. Reviewer meminta izin minimum dan menyatakan preferensi UI/alur link bukan dasar pengecualian. Build uji 1.5.7 meminta hanya `https://www.googleapis.com/auth/drive.file`, membuka Picker Google saat akses folder baru diperlukan, dan memerlukan pilihan folder yang sama dengan link. Koneksi yang valid diperiksa lewat API dan dipakai ulang. Token lama dan respons berizin luas ditolak; tidak ada fallback ke scope lama.
+Versi sebelum 1.5.0 meminta Full Drive. Produksi 1.6.0 meminta `drive.file` + `drive.appfolder` (alias `drive.appdata`). Tidak ada Picker atau fallback full Drive. Token lama/broader ditolak; grant lama Google tidak otomatis dicabut oleh update.
 
-Gunakan project/client **uji terpisah** terlebih dahulu. Aktifkan Google Drive API dan Google Picker API; deklarasikan drive.file, daftarkan callback instalasi uji dan masukkan Client ID publik saat build. Tidak perlu API key tambahan, server, client secret atau remote script untuk implementasi Picker OAuth ini. Konfigurasi private .env tidak masuk paket.
+Aktifkan Google Drive API, cocokkan Data Access dengan kedua scope dan daftarkan callback instalasi Store pada Web client yang dipakai paket. Tidak memerlukan Picker API, API key atau client secret. `build:release` memakai callback runtime, bukan override pengembangan. Lihat [setup OAuth](DRIVE-RECORDING.md#konfigurasi-oauth-pengelola).
 
-Scope drive.file bukan akses rekursif ke semua isi folder. Google hanya mengekspos item yang diotorisasi untuk aplikasi dan file yang dibuatnya. Folder/file lama serta Shared Drive perlu uji nyata, terutama untuk antrean yang masih menyimpan ID/reservasi lama. Jangan menghapus data atau mengganti ID terkonfirmasi untuk menyembunyikan error.
+Scope appfolder adalah ruang konfigurasi internal aplikasi, bukan akses folder dosen. Fallback hanya mengecek akses internal tanpa isi/nama file atau data ujian; izin tersebut tidak boleh dijustifikasi sebagai pembuka semua folder. Drive.file tidak menjamin seluruh folder/file lama terlihat. Google/Workspace dan peran pengguna tetap menentukan apakah create, upload dan Trash dapat dilakukan.
 
-Setelah uji nyata berhasil, sesuaikan paket aplikasi, disclosure, Data Access Production dan materi demo. Ikuti instruksi reviewer untuk menghapus scope yang belum approved dan tidak lagi digunakan; jangan menghapus scope yang sudah approved tanpa instruksi Google. Balas email reviewer setelah perubahan nyata selesai. Tidak ada balasan atau perubahan Console yang dilakukan otomatis oleh build.
+Sebelum mengabarkan migrasi selesai, lakukan uji Google nyata dan cocokkan konfigurasi serta listing/privacy. Hasil otomatis, keterbatasan dan bukti yang masih diperlukan ada di [TESTING.md](TESTING.md) serta [GOOGLE-REVIEW.md](GOOGLE-REVIEW.md). Kesiapan paket bukan persetujuan OAuth; tidak ada pengajuan/email yang dikirim oleh build.
 
-## Checklist berikutnya
-
-- [x] Website memakai domain resmi, Privacy/Terms/Support/Deletion tersedia dan branding approved.
-- [x] Full Drive lama dan justifikasi pernah disimpan pada 4 Desember; temuan minimum scope telah diterima melalui email 8 Desember.
-- [x] Source/paket uji 1.5.7 menggunakan drive.file, Picker, dan penolakan token lama.
-- [x] Callback Chrome Store dan Firefox telah dikonfirmasi sebelumnya. Instalasi uji lain dapat mempunyai callback berbeda; salin dari popup.
-- [ ] Siapkan project/client uji dengan kedua API aktif dan drive.file saja; konfigurasi Cloud belum disesuaikan oleh perubahan berkas ini.
-- [ ] Uji Google OAuth/Picker/upload/revocation nyata pada Chrome dan Firefox, termasuk folder bersama, retry dan restart.
-- [ ] Rekam/perbarui video demo alur baru setelah uji berhasil. Video sebelumnya https://youtu.be/NTOA1Nkm5SA sudah dimasukkan oleh pemilik; isi/alur barunya belum diverifikasi.
-- [ ] Perbarui Data Access Production dan distribusikan paket baru setelah uji, lalu balas reviewer. Build lokal tidak memperbarui instalasi Store.
-
-[Scope Drive](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), [Picker desktop/mobile](https://developers.google.com/workspace/drive/picker/guides/desktop-mobile-picker), [minimum scope](https://support.google.com/cloud/answer/13807380?hl=en). Status Production, branding, scope dan publikasi Store merupakan proses berbeda.
-
-Referensi tambahan: [OAuth branding](https://support.google.com/cloud/answer/15549049), [OAuth policies](https://developers.google.com/identity/protocols/oauth2/policies), [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), [Chrome Web Store policies](https://developer.chrome.com/docs/webstore/program-policies/policies).
+Referensi: [scope Drive](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), [minimum scope](https://support.google.com/cloud/answer/13807380?hl=en).

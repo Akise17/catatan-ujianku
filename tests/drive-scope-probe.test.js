@@ -209,7 +209,7 @@ test("empty parent query does not confirm a created folder with hidden parents",
 for (const family of ["chrome", "firefox"]) test(`${family}: popup connection uses the scope pair, no Picker, and verifies the shared folder by upload`, async () => {
   const api = fakeChrome({ language: "en" });
   const fixture = auth(); api.identity = { getRedirectURL: () => "https://test.chromiumapp.org/", launchWebAuthFlow: fixture.launch };
-  const config = { drive: { scopeTest: true, [family]: { clientId: "123-dummy.apps.googleusercontent.com" } } };
+  const config = { drive: { [family]: { clientId: "123-dummy.apps.googleusercontent.com" } } };
   const drive = new DriveClient(api, config, family, { fetcher: hiddenParentFlow() });
   const checked = await drive.connectFolder(folder, { requestConsent: false });
   assert.equal(checked.id, folder.id);
@@ -227,7 +227,7 @@ for (const family of ["chrome", "firefox"]) test(`${family}: popup connection us
 test("background uploader cannot bypass an expired/revoked token using old write proof", async () => {
   const api = fakeChrome();
   await api.storage.session.set({ "uts:drive-token": { access_token: "DUMMY", scope: REQUESTED_SCOPES.join(" "), expires_at: Date.now() + 3600000 } });
-  const drive = new DriveClient(api, { drive: { scopeTest: true } }, "chrome", { fetcher: async () => json({}, 401) });
+  const drive = new DriveClient(api, { drive: {  } }, "chrome", { fetcher: async () => json({}, 401) });
   await assert.rejects(drive.checkFolder({ ...folder, verified_by_upload: true }, { forUpload: true }), { code: "DRIVE_AUTH_EXPIRED" });
   await assert.rejects(drive.token());
 });
@@ -263,7 +263,7 @@ test("exam JSON/CSV/video can use a write-verified parent with unreadable metada
     const id = url.pathname.split("/").at(-1);
     return remote.has(id) ? json(remote.get(id)) : json({}, 404);
   };
-  const drive = new DriveClient(api, { drive: { scopeTest: true } }, "chrome", { fetcher });
+  const drive = new DriveClient(api, { drive: {  } }, "chrome", { fetcher });
   const store = new MemoryMedia();
   await store.put({ id: "video1", session_id: sessionId, state: "complete", name: "dummy.webm", bytes: 5 });
   store.chunks.set("video1", [new Blob(["VIDEO"])]);
@@ -387,7 +387,7 @@ test("cleanup rejects root IDs and unverified items without making requests", as
 test("connection remains unready if dummy trash is denied", async () => {
   const api = fakeChrome(), authFixture = auth();
   api.identity = { getRedirectURL: () => "https://test.chromiumapp.org/", launchWebAuthFlow: authFixture.launch };
-  const config = { drive: { scopeTest: true, chrome: { clientId: "123-dummy.apps.googleusercontent.com" } } };
+  const config = { drive: { chrome: { clientId: "123-dummy.apps.googleusercontent.com" } } };
   const flow = hiddenParentFlow();
   const drive = new DriveClient(api, config, "chrome", { fetcher: (url, init) => init.method === "PATCH" ? json({}, 403) : flow(url, init) });
   await assert.rejects(drive.connectFolder(folder), { code: "DRIVE_CLEANUP_PENDING" });
@@ -400,7 +400,7 @@ test("a connection retry resumes persisted cleanup before attempting a new uploa
   await api.storage.local.set({ "uts:drive-scope-probe:last-report": report });
   await api.storage.session.set({ "uts:drive-token": { access_token: "DUMMY", expires_at: Date.now() + 3600000, scope: REQUESTED_SCOPES.join(" ") } });
   const calls = [];
-  const drive = new DriveClient(api, { drive: { scopeTest: true } }, "chrome", { fetcher: async (url, init) => {
+  const drive = new DriveClient(api, { drive: {  } }, "chrome", { fetcher: async (url, init) => {
     calls.push({ url, init }); return json({}, 503);
   } });
   await assert.rejects(drive.connectFolder(folder), { code: "DRIVE_CLEANUP_PENDING" });
@@ -414,7 +414,7 @@ test("cleanup 401 forgets the revoked token so the next connection can sign in a
   const api = fakeChrome(), report = await pendingProof();
   await api.storage.local.set({ "uts:drive-scope-probe:last-report": report });
   await api.storage.session.set({ "uts:drive-token": { access_token: "DUMMY", expires_at: Date.now() + 3600000, scope: REQUESTED_SCOPES.join(" ") } });
-  const drive = new DriveClient(api, { drive: { scopeTest: true } }, "chrome", { fetcher: async () => json({}, 401) });
+  const drive = new DriveClient(api, { drive: {  } }, "chrome", { fetcher: async () => json({}, 401) });
   await assert.rejects(drive.connectFolder(folder), { code: "DRIVE_CLEANUP_PENDING" });
   assert.equal((await api.storage.session.get("uts:drive-token"))["uts:drive-token"], undefined);
 });

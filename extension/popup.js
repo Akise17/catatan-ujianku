@@ -113,11 +113,11 @@ $("retry-download").addEventListener("click", () => action(async () => {
   message(t("ui.downloadRetryStarted"));
 }));
 $("retry-storage").addEventListener("click", () => action(() => send("RETRY_STORAGE")));
-$("download-drive-test").addEventListener("click", () => action(async () => {
-  const report = latest?.drive.testReport;
+$("download-drive-details").addEventListener("click", () => action(async () => {
+  const report = latest?.drive.connectionReport;
   if (!report) return;
   const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2) + "\n"], { type: "application/json" }));
-  try { await api.downloads.download({ url, filename: "catatan-ujianku-drive-connection-test.json", saveAs: true }); }
+  try { await api.downloads.download({ url, filename: "catatan-ujianku-drive-connection-details.json", saveAs: true }); }
   finally { setTimeout(() => URL.revokeObjectURL(url), 10000); }
 }));
 
@@ -147,11 +147,11 @@ function renderTransfers() {
 function renderDriveStatus() {
   if (!latest) return;
   const drive = latest.drive;
-  const help = drive.scopeTest ? "ui.driveHelpScopeTest" : "ui.driveHelp";
+  const help = "ui.driveHelp";
   $("drive-help").dataset.i18n = help;
   $("drive-help").textContent = t(help);
-  $("download-drive-test").hidden = !drive.scopeTest || !drive.testReport;
-  $("download-drive-test").disabled = busy;
+  $("download-drive-details").hidden = !drive.connectionReport || (drive.health?.state === "ready" && !needsProbeCleanup(drive.connectionReport));
+  $("download-drive-details").disabled = busy;
   const link = $("folder-link").value.trim();
   let matches = false, relevantHealth = !drive.draft;
   try {
@@ -159,9 +159,9 @@ function renderDriveStatus() {
     matches = requested === drive.folder?.id;
     if (drive.draft) relevantHealth = requested === parseFolderLink(drive.draft).id;
   } catch {}
-  const cleanupPending = drive.scopeTest && needsProbeCleanup(drive.testReport);
+  const cleanupPending = needsProbeCleanup(drive.connectionReport);
   const connected = !!(matches && relevantHealth && drive.enabled && drive.connected && drive.health?.state === "ready" && !driveCheckError && !cleanupPending);
-  driveStartBlocked = !!(drive.scopeTest && (link || drive.enabled || drive.draft) && !connected);
+  driveStartBlocked = !!((link || drive.enabled || drive.draft) && !connected);
   $("start-button").disabled = busy || driveStartBlocked || ["selecting", "ready", "starting"].includes(latest.media.phase);
   $("start-button").title = driveStartBlocked ? t("drive.waitForCleanup") : "";
   let detail;

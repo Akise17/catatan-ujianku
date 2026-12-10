@@ -14,7 +14,7 @@ const executable = [process.env.CHROME_BIN, "/Applications/Google Chrome.app/Con
   "/usr/bin/google-chrome", "/usr/bin/chromium", process.env.PROGRAMFILES && path.join(process.env.PROGRAMFILES, "Google/Chrome/Application/chrome.exe")].find(value => value && existsSync(value));
 if (!executable) throw Error("Set CHROME_BIN to a Chrome desktop executable.");
 const directory = path.join(root, "dist/chrome");
-if (!JSON.parse(await readFile(path.join(directory, "scope-probe-build.json"), "utf8")).experiment) throw Error("Run npm run build:drive-scope-test first.");
+if (JSON.parse(await readFile(path.join(directory, "manifest.json"), "utf8")).version_name) throw Error("Use the regular production build.");
 const profile = await mkdtemp(path.join(work, "scope-probe-browser-"));
 const processChrome = spawn(executable, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--enable-automation", "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
 let browser, page, worker;
@@ -111,10 +111,11 @@ try {
     document.querySelector('#folder-link').dispatchEvent(new Event('input'));
     document.querySelector('#check-drive').click();
   })()`);
-  await waitFor("!document.querySelector('#check-drive').disabled && !document.querySelector('#download-drive-test').hidden");
+  await waitFor("!document.querySelector('#check-drive').disabled");
   const local = await evaluate("chrome.storage.local.get(null)");
   const report = local["uts:drive-scope-probe:last-report"];
   assert.equal(report.conclusion, "destination_not_verified");
+  assert.equal(await evaluate("document.querySelector('#download-drive-details').hidden"), false);
   assert.deepEqual(local["test-existing-queue"], [{ id: "keep", offset: 42 }]);
   assert.doesNotMatch(JSON.stringify(local), /DUMMY-BROWSER-TOKEN|SECRET-ERROR/);
   assert.equal(await evaluate("document.querySelector('#drive-indicator').dataset.connected"), "false");
@@ -147,12 +148,13 @@ try {
   assert.equal(successful['uts:drive-scope-probe:last-report'].conclusion, "destination_flow_verified");
   assert.equal(successful['uts:drive-scope-probe:last-report'].created_items.every(item=>item.verified), true);
   assert.equal(successful['uts:drive-scope-probe:last-report'].cleanup.state,"complete");
+  assert.equal(await evaluate("document.querySelector('#download-drive-details').hidden"), true);
   assert.equal([...items.values()].every(item=>item.trashed),true);
   assert.equal(requests.some(item=>item.method==="DELETE"),false);
   assert.equal(await evaluate("document.querySelector('#start-button').disabled"),false);
   await evaluate("document.querySelector('#language-id').click()");
   await waitFor("document.querySelector('#check-drive').textContent==='Putuskan' && !document.querySelector('#language-en').disabled");
-  assert.match(await evaluate("document.querySelector('#drive-help').textContent"), /tanpa pemilih folder/);
+  assert.match(await evaluate("document.querySelector('#drive-help').textContent"), /Tidak ada pemilih folder/);
   await evaluate("document.querySelector('#language-en').click()");
   await waitFor("document.querySelector('#check-drive').textContent==='Disconnect' && !document.querySelector('#language-en').disabled");
   await page.call("Emulation.setDeviceMetricsOverride", { width: 390, height: 860, deviceScaleFactor: 2, mobile: false });

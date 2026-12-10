@@ -1,5 +1,20 @@
 # Hasil verifikasi
 
+## Produksi 1.6.0 — 10 Desember 2026
+
+Alur koneksi yang sebelumnya khusus build uji kini menjadi default source dan kedua paket Store: `drive.file` + `drive.appfolder` tanpa Picker. Flag eksperimen, manifest version_name uji, dan jalur Picker lama tidak masuk paket. Laporan cleanup lama tetap kompatibel. Catatan historis di bawah menjelaskan versi pada tanggalnya, bukan perilaku produksi saat ini.
+
+- **181 unit test lulus**, termasuk OAuth/callback/scope, penolakan token lama, folder bersama/parent tersembunyi, upload/resume, cleanup dan blokir Start selama pemeriksaan. Kasus yang bergantung pada Picker lama diganti dengan alur produksi. Syntax source/scripts dan `git diff --check` lulus.
+- **21 pemeriksaan Chrome headless lulus pada macOS**, memakai paket final `dist/chrome`: urutan popup, EN/ID, indikator/Disconnect, IndexedDB/transaksi/migrasi, checkbox flag, penolakan window/tab/cancel, countdown overlay 3-2-1, popup ditutup/dibuka, MediaRecorder canvas sintetis, timer, tiga file antrean/retry, tidak ada unduhan otomatis saat Drive aktif, unduhan JSON/CSV/WebM lokal serta retry unduhan.
+- **Uji koneksi produksi Chrome headless lulus dengan OAuth/API Google simulasi**: scope pair tanpa Picker/tab diagnostik, metadata root 404 diikuti create/readback, cleanup file sebelum folder, tidak ada DELETE, Start tetap diblokir setelah popup dibuka kembali ketika cleanup ditahan, hijau setelah cleanup lengkap, antrean tersimpan, laporan tanpa token, dan rincian koneksi disembunyikan setelah berhasil.
+- **13 pemeriksaan Firefox native headless lulus** pada macOS arm64, Firefox **161.0.1**: countdown di halaman web sebelum log, overlay terhapus, URL aktif/sanitasi/perubahan URL, pindah tab, heartbeat nyata, status Firefox, akhir sesi, JSON/CSV benar-benar diunduh dan tidak ada log baru setelah selesai. Skrip menyalin paket final ke profil sementara lalu menambahkan fixture pengujian; tidak mengubah profil/extension sehari-hari. Ini bukan uji manual popup toolbar atau izin layar OS.
+- **Firefox web-ext lint: 0 error, 1 warning** untuk kompatibilitas deklarasi data Android 140/142. Target pengajuan adalah Firefox desktop 140+; Android tidak menjadi target.
+- **Paket Chrome ZIP, Firefox unsigned XPI/ZIP dan source reviewer berhasil dibuat.** Source Mozilla menghasilkan seluruh **31 file identik byte per byte** dengan paket. Arsip valid, checksum SHA-256 cocok, tidak memuat `.env`, PEM, marker eksperimen, profil, log/video ujian. Konfigurasi rilis memakai callback runtime; override pengembangan tidak ikut.
+
+**Belum diverifikasi pada 1.6.0:** consent/login Google nyata, upload/readback/Trash dummy dan file sesi di Drive nyata, Firefox OAuth/video nyata, dialog izin layar OS, fokus ke aplikasi lain/restart browser penuh pada seluruh OS, Windows/Linux native, serta penerimaan/publikasi Store dan persetujuan Google. Hasil mock tidak membuktikan semua akun/folder Google dapat ditulisi. Paket belum diajukan oleh pekerjaan build ini.
+
+Artefak lokal: `.build/production-unit.log`, `production-syntax.log`, `production-chrome-browser.log`, `production-drive-browser.log`, `production-firefox-native.log`, `production-firefox-lint.json`, dan `production-build.log`. Paket di `dist/`; petunjuk [RELEASING.md](RELEASING.md).
+
 ## Dummy dibersihkan sebelum Mulai ujian — build uji 1.5.9, 10 Desember 2026
 
 - Urutan koneksi: upload dummy → verifikasi lokasi dan readback → PATCH file dummy ke Sampah → periksa subfolder → PATCH subfolder kosong ke Sampah → koneksi siap. Hanya ID dummy terverifikasi dari run tersebut yang ditargetkan; tidak ada DELETE permanen atau pengosongan Sampah. Jika query memperlihatkan file lain atau hasil tidak lengkap, subfolder tetap dipertahankan. Query `drive.file` hanya mencakup item yang terlihat oleh aplikasi.

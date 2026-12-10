@@ -8,21 +8,21 @@ Catatan Ujianku sudah tersedia di [Mozilla Add-ons](https://addons.mozilla.org/e
 2. Klik **Add to Firefox / Tambahkan ke Firefox**, lalu setujui pemasangan.
 3. Pin ikon Catatan Ujianku ke toolbar dan buka popup.
 
-Pemasangan ini tetap tersedia setelah restart Firefox. Rilis publik yang diperiksa pada **4 Desember 2026 adalah 1.4.4**, berlabel **Experimental**. Source dan paket uji pengembangan saat ini **1.5.0**; membangun paket lokal tidak memperbarui versi di Add-ons secara otomatis.
+Pemasangan ini tetap tersedia setelah restart Firefox. Rilis publik yang diperiksa pada **4 Desember 2026 adalah 1.4.4**, berlabel **Experimental**. Source produksi saat ini **1.6.0**; membangun paket lokal tidak memperbarui versi di Add-ons secara otomatis.
 
 ## Windows, macOS, Linux
 
-Build uji 1.5.4 lulus 13 pemeriksaan Firefox native pada macOS pada 9 Desember 2026, termasuk overlay hitung mundur pada halaman web, penghapusan overlay sebelum sesi dibuat, pencatatan lokal dan ekspor. Login tetap mengikuti alur 1.5.2 dengan izin drive.file. OAuth/Picker/upload Google nyata pada Firefox belum diuji. Gunakan [panduan migrasi drive.file](DRIVE-RECORDING.md#uji-migrasi-drivefile) sebelum distribusi versi baru.
+Build uji 1.5.4 lulus 13 pemeriksaan Firefox native pada macOS pada 9 Desember 2026, termasuk overlay hitung mundur pada halaman web, penghapusan overlay sebelum sesi dibuat, pencatatan lokal dan ekspor. Hasil historis tersebut bukan pengujian OAuth/upload Google nyata versi 1.6.0 pada Firefox. Gunakan [panduan migrasi drive.file](DRIVE-RECORDING.md#uji-migrasi-drivefile) sebelum distribusi versi baru.
 
 Satu paket untuk Firefox **desktop 140+** pada ketiga OS. Tidak memerlukan aplikasi native atau program pendamping. Android/iOS tidak menjadi target. Log dan ekspor versi 1.4.4 serta build pengembangan 1.4.5 sudah diuji di Firefox 161 headless pada macOS dengan profil sementara: perpindahan tab/URL, sanitasi URL, heartbeat, selesai, unduhan JSON/CSV, serta tidak mencatat setelah selesai. Rekaman layar, OAuth Drive di Firefox, fokus ke aplikasi lain, restart browser versi terbaru, dan Windows/Linux belum diuji langsung. Perbedaan izin/portal layar OS perlu uji penerimaan sebelum ujian. Rincian ada di [catatan pengujian](TESTING.md).
 
 Rekaman background memakai Firefox mediaSource screen jika API tersedia; tidak membuka halaman lain dan tidak fallback ke kamera. Jika browser menolak permintaan background/sumber tidak terverifikasi, tampilkan error; pengguna masih bisa memakai log tanpa video. Tidak ada klaim uji sintetis Chrome membuktikan jalur Firefox bekerja.
 
-Build uji terbaru **1.5.7** menyusun ulang popup, menampilkan indikator koneksi dengan tooltip dan timer rekaman, serta mempertahankan status file ringkas. Paket dan lint sudah diperiksa; UI Firefox native untuk perubahan ini belum diuji ulang.
+Produksi **1.6.0** memakai koneksi link `drive.file` + `drive.appfolder` tanpa pemilih folder dan membersihkan dummy sebelum ujian. ID add-on tetap sama agar pembaruan dan callback Firefox tetap kompatibel. Versi ini lulus 13 pemeriksaan runtime/log/ekspor pada Firefox 161.0.1 headless di macOS arm64. OAuth/video nyata, popup toolbar manual dan Windows/Linux belum diuji pada versi ini. Lihat [paket rilis](RELEASING.md) dan [hasil pengujian](TESTING.md).
 
 ## Memasang sementara untuk pengembangan
 
-1. Jalankan `npm run build:firefox` dari source project. Hasilnya ada di `dist/firefox/` dan paket `dist/catatan-ujianku-firefox-1.5.7-unsigned.xpi` / `.zip`. Folder `dist/` tidak disertakan di GitHub.
+1. Jalankan `npm run build:firefox` dari source project. Hasilnya ada di `dist/firefox/` dan paket `dist/catatan-ujianku-firefox-1.6.0-unsigned.xpi` / `.zip`. Folder `dist/` tidak disertakan di GitHub.
 2. Buka `about:debugging#/runtime/this-firefox`.
 3. Pilih **Load Temporary Add-on**, pilih XPI atau manifest.json dari folder ekstrak/dist/firefox.
 4. Pin extension ke toolbar, lalu gunakan popup. Temporary add-on hilang saat restart Firefox. Data pengaya sementara juga dapat hilang ketika add-on dihapus; ekspor sebelum mengakhirinya.

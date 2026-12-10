@@ -21,9 +21,7 @@ Target runtime adalah Chrome desktop 120+ dan Firefox desktop 140+. Source dituj
 
 ## Menyiapkan Google Drive
 
-Build uji 1.5.0 memakai drive.file dan Google Picker bawaan alur OAuth. Gunakan project/client uji dengan Google Drive API dan Google Picker API aktif; deklarasikan hanya drive.file. Setelah login, pengguna memilih folder sesuai link. Tidak ada API key Picker, backend atau remote script di extension. Lakukan [uji migrasi](DRIVE-RECORDING.md#uji-migrasi-drivefile) sebelum perubahan Production.
-
-Untuk eksperimen `drive.file` + `drive.appfolder` tanpa Picker, jalankan `npm run build:drive-scope-test` dan ikuti [panduan uji popup](experiments/drive-scope-probe/README.md). Build lokal `dist/chrome` tetap memakai popup biasa: URL → Cek koneksi → login Google → indikator. Tidak ada halaman uji terpisah. Jika metadata tujuan tidak tersedia, pemeriksaan memverifikasi upload/readback dummy lalu memindahkan file dan subfolder ujinya ke Sampah sebelum koneksi siap dan ujian bisa dimulai. Default scope source dan ZIP rilis tetap sama. Pulihkan dengan `npm run build:chrome` dan Reload manual.
+Produksi **1.6.0** memakai `drive.file` + `drive.appfolder` (alias respons `drive.appdata`) melalui popup biasa, tanpa Google Picker. Aktifkan Google Drive API; tidak perlu Picker API, API key, backend, atau client secret. Link dosen tetap memerlukan akun yang berwenang upload. Jika metadata root tidak terbaca, koneksi mencoba subfolder dan dummy, membaca kembali hasilnya, lalu memindahkan dummy ke Sampah. Ujian dengan Drive baru dapat dimulai setelah pemeriksaan/pembersihan selesai. Tidak ada fallback ke izin penuh. Lihat [alur dan batas izin](DRIVE-RECORDING.md).
 
 Tanpa konfigurasi OAuth, fitur lokal tetap dapat digunakan. Untuk paket dengan Drive, ikuti [setup OAuth](DRIVE-RECORDING.md#konfigurasi-oauth-pengelola), lalu salin `.env.example` menjadi `.env` di root project.
 
@@ -38,6 +36,9 @@ Client ID bersama dapat diganti per browser dengan `GOOGLE_CHROME_CLIENT_ID` ata
 ## Membuat paket
 
 ```sh
+# Kedua Store + source reviewer + checksum:
+npm run build:release
+# Atau build per browser untuk pengembangan:
 npm run build:chrome
 npm run build:firefox
 # Opsional:
@@ -53,6 +54,8 @@ npm run build:crx
 | `dist/catatan-ujianku-<versi>.crx` | Paket Chrome dengan kunci lokal; pemasangan mengikuti batas browser/OS. |
 
 Folder `dist/` adalah hasil build lokal dan diabaikan Git. Tautan file di folder ini tidak tersedia otomatis bagi pengunjung repository. Distribusikan paket hasil build secara terpisah bila diperlukan.
+
+Panduan pengunggahan: [RELEASING.md](RELEASING.md). `build:release` mensyaratkan Client ID kedua browser dan selalu memakai callback bawaan identity API; override redirect pengembangan tidak dibawa.
 
 Builder membaca `.env` otomatis. Jika nilainya berubah, build ulang dan Reload extension hasil build. Memuat folder `extension/` langsung tidak membaca `.env`. Edit source/input konfigurasi, bukan `dist/chrome/` atau `dist/firefox/` yang akan diganti saat build.
 
@@ -86,6 +89,7 @@ npm test
 npm run check
 # Opsional: Chrome headless dengan profile sementara
 EXTENSION_TEST_DIR=dist/chrome npm run test:browser
+npm run test:drive:browser
 ```
 
 Perintah terakhir memakai sintaks environment variable shell Unix; sesuaikan dengan shell Windows bila digunakan. Uji headless memakai profile sementara, canvas untuk sumber video, dan API Google simulasi. Hasil tersebut tidak membuktikan picker/izin OS, Firefox native, semua OS, atau Google OAuth Production sudah teruji. Lihat [TESTING.md](TESTING.md) untuk hasil dan batasnya.

@@ -102,7 +102,7 @@ async function fullStatus() {
   const jobs = await mediaStore.all("uploads").catch(() => []);
   return { ...status, media, videos, video_budget_bytes: config.videoBudgetBytes,
     drive: { ...(settings[DRIVE_SETTINGS] || { enabled: false }), connected, health: settings[DRIVE_HEALTH], draft: settings["uts:drive-draft"] || "",
-      scopeTest: drive.scopeTest, testReport: drive.scopeTest ? settings[PROBE_REPORT_KEY] : undefined },
+      connectionReport: settings[PROBE_REPORT_KEY] },
     uploads: jobs.map(row => ({ id: row.id, session_id: row.session_id, folder_id: (row.root_folder || row.folder).id,
       destination_folder_id: row.root_folder && row.folder.id !== row.root_folder.id ? row.folder.id : null,
       destination_folder_name: row.root_folder && row.folder.id !== row.root_folder.id ? row.folder.name : null,
@@ -171,7 +171,7 @@ api.runtime.onMessage.addListener((message, sender, respond) => {
         return getLanguage();
       case "START": return control(async () => {
         if (config.aiRequestLogging && message.networkNoticeVersion !== AI_NOTICE_VERSION) throw new Error(t("background.notice"));
-        if (drive.scopeTest) {
+        {
           const state = await api.storage.local.get([DRIVE_SETTINGS, DRIVE_HEALTH, "uts:drive-draft", PROBE_REPORT_KEY]);
           if (state[DRIVE_SETTINGS]?.enabled || state["uts:drive-draft"]) {
             if (state[DRIVE_HEALTH]?.state === "checking" || needsProbeCleanup(state[PROBE_REPORT_KEY])) throw new Error(t("drive.waitForCleanup"));
